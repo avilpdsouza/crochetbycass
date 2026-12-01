@@ -480,9 +480,9 @@ $('#lsee').addEventListener('click', () => openCard(card(rungs[rung].dataset.car
 face(0);
 /* ---------- knitted progress ---------- */
 new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { design.classList.add('near'); o.disconnect(); } }, { rootMargin: '250% 0px' }).observe(design);
-const rows = $('#rows'), rowN = rows.querySelector('b'), knit = rows.querySelector('i'), pic = lad.querySelector('.pic'); let moveT, pWas = -1, moving = false, shown = false;
+const rows = $('#rows'), knit = rows.querySelector('i'), pic = lad.querySelector('.pic'); let pWas = -1, shown = false;
 function progress() {
-  const max = deep() - innerHeight, p = max > 0 ? clamp(SY/max) : 0; if (Math.abs(p - pWas) > .0004) { pWas = p; const flat = innerWidth <= 900; knit.style.transform = flat ? 'translate3d(' + ((p - 1)*100).toFixed(2) + '%,0,0)' : 'translate3d(0,' + ((p - 1)*100).toFixed(2) + '%,0)'; if (!flat) { rowN.style.transform = 'translate3d(0,' + (p*innerHeight).toFixed(0) + 'px,0)'; rowN.textContent = 'Row ' + Math.max(1, Math.round(p*200)); if (!moving) rows.classList.add('move'); moving = true; clearTimeout(moveT); moveT = setTimeout(() => { moving = false; rows.classList.remove('move'); }, 700); } } const show = SY > innerHeight*.4; if (show !== shown) rows.classList.toggle('on', shown = show);
+  const max = deep() - innerHeight, p = max > 0 ? clamp(SY/max) : 0; if (Math.abs(p - pWas) > .0004) { pWas = p; const flat = innerWidth <= 900; knit.style.transform = flat ? 'translate3d(' + ((p - 1)*100).toFixed(2) + '%,0,0)' : 'translate3d(0,' + ((p - 1)*100).toFixed(2) + '%,0)'; } const show = SY > innerHeight*.4; if (show !== shown) rows.classList.toggle('on', shown = show);
   if (hovered < 0) { if (vis(lad)) { const b = at0(pic); face(Math.min(3, Math.floor(span(-b.top, -innerHeight*.45, b.height*.3)*4))); } }
 }
 rows.addEventListener('pointerdown', e => { rows.setPointerCapture(e.pointerId); const to = v => scrollTo({ top: v.clientY/innerHeight*(root.scrollHeight - innerHeight), behavior: 'instant' }), mv = v => to(v); to(e); rows.addEventListener('pointermove', mv); rows.addEventListener('pointerup', () => rows.removeEventListener('pointermove', mv), { once: true }); });
