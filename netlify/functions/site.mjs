@@ -895,7 +895,7 @@ var getStore = (input, options) => {
 
 // src/lib.mjs
 var store = () => getStore({ name: "cass", consistency: "strong" });
-var EMPTY = { line: "", orders: false, homes: [], clip: null };
+var EMPTY = { line: "", orders: false, homes: [], clip: null, off: [] };
 var load = async (s) => ({ ...EMPTY, ...await s.get("state", { type: "json" }) });
 var ID = /^[0-9a-f]{16}$/;
 var json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...h } });
@@ -905,7 +905,7 @@ var config = { path: ["/api/site", "/api/photo/:id", "/api/clip/:id"], method: "
 var site_default = async (req) => {
   const [, , kind, id] = new URL(req.url).pathname.split("/"), s = store();
   const st = await load(s);
-  if (kind === "site") return json({ line: st.line, orders: st.orders === true, homes: st.homes.map(({ id: id2, line, name, w, h }) => ({ id: id2, line, name, w, h })), clip: st.clip && { id: st.clip.id, w: st.clip.w, h: st.clip.h } }, 200, { "Cache-Control": "public, max-age=0, must-revalidate", "Netlify-CDN-Cache-Control": "public, durable, max-age=60, stale-while-revalidate=600", "Netlify-Cache-Tag": "site" });
+  if (kind === "site") return json({ line: st.line, orders: st.orders === true, homes: st.homes.map(({ id: id2, line, name, w, h }) => ({ id: id2, line, name, w, h })), clip: st.clip && { id: st.clip.id, w: st.clip.w, h: st.clip.h }, off: st.off }, 200, { "Cache-Control": "public, max-age=0, must-revalidate", "Netlify-CDN-Cache-Control": "public, durable, max-age=60, stale-while-revalidate=600", "Netlify-Cache-Tag": "site" });
   const on = ID.test(id || "") && (kind === "photo" ? st.homes.some((h) => h.id === id) : kind === "clip" && st.clip?.id === id);
   const d = on ? await s.get(`${kind}/${id}`, { type: "arrayBuffer" }) : null;
   if (!d) return new Response("", { status: 404, headers: { "Cache-Control": "no-store" } });

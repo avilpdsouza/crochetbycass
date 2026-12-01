@@ -3,5 +3,5 @@
 (d => {
   const c = d.documentElement.classList; c.add('js');
   if (window.WebGL2RenderingContext && !matchMedia('(prefers-reduced-motion: reduce)').matches) c.add('gl');
-  addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'SCRIPT' && /\/(yarn|main)\.js(\?|$)/.test(t.src)) c.remove('js', 'gl'); }, true);
+  addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'SCRIPT' && /\/(yarn|colours|main)\.js(\?|$)/.test(t.src)) c.remove('js', 'gl'); }, true);
 })(document);

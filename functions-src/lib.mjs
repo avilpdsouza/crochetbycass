@@ -1,7 +1,7 @@
 import { getStore } from '@netlify/blobs';
 
 export const store = () => getStore({ name: 'cass', consistency: 'strong' });
-export const EMPTY = { line: '', orders: false, homes: [], clip: null };
+export const EMPTY = { line: '', orders: false, homes: [], clip: null, off: [] };
 /* a read that fails must fail loudly: saving over it would wipe her page */
 export const load = async s => ({ ...EMPTY, ...(await s.get('state', { type: 'json' })) });
 export const ID = /^[0-9a-f]{16}$/;

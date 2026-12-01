@@ -7,7 +7,7 @@
 <title>Cass's page</title>
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="styles-page.css?v=8">
+<link rel="stylesheet" href="styles-page.css?v=10">
 </head>
 <body>
 <main>
@@ -25,6 +25,7 @@
   <div id="desk" hidden>
     <form class="box" id="f-line"><h2>Your line</h2><label class="f">Shown on the site, like Ordering for February<input id="line" maxlength="48" autocomplete="off"></label><div class="row"><button type="submit">Save</button><button type="button" class="light" id="noline">Clear</button></div></form>
     <div class="box"><h2>Order form</h2><label class="sw"><span>People can order on the site</span><input type="checkbox" id="orders" role="switch"><i></i></label><p class="soft">Off: the buttons open Instagram, like before. Turn it on once a test order has reached your e-mail.</p><a href="/order.html">Send a test order</a></div>
+    <div class="box"><h2>Colours</h2><p class="soft">Tap one when you run out. It leaves the site until you tap it again.</p><div id="yarn"></div></div>
     <form class="box" id="f-home"><h2>Happy homes</h2><label class="pick"><span>Choose a photo</span><canvas hidden></canvas><input type="file" id="photo" accept="image/*"></label><label class="f">One line from them<input id="hline" maxlength="90" autocomplete="off"></label><label class="f">First name and town, if they like<input id="hname" maxlength="40" autocomplete="off"></label><label class="r"><input type="checkbox" id="hok">They said yes to sharing this</label><button type="submit">Add it</button></form>
     <div class="box" id="list" hidden></div>
     <div class="box"><h2>You at work</h2><p class="soft">A short clip of your hands. The first ten seconds are used, without sound. Keep this page open while it works.</p><label class="pick"><span>Choose a clip</span><video muted playsinline hidden></video><input type="file" id="clip" accept="video/*"></label><progress id="prog" max="1" value="0" hidden></progress><div class="row"><button type="button" id="unclip" class="light" hidden>Take the clip down</button></div></div>
@@ -32,6 +33,7 @@
     <p class="soft">Changes show within a few minutes.</p>
   </div>
 </main>
-<script src="cass.js?v=8"></script>
+<script src="colours.js?v=10"></script>
+<script src="cass.js?v=10"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@ export default async (req) => {
   if (q.do === 'open') return json(st);
   if (q.do === 'line') { st.line = plain(q.line, 48); return save(); }
   if (q.do === 'orders') { st.orders = q.on === true; return save(); }
+  if (q.do === 'off') { if (!Array.isArray(q.off) || q.off.length > 200 || !q.off.every(n => typeof n === 'string' && /^[a-z_]{2,30}$/.test(n))) return json({ error: 'Which colours?' }, 400); st.off = [...new Set(q.off)]; return save(); }
   if (q.do === 'home') {
     if (q.ok !== true) return json({ error: 'Ask them first.' }, 400);
     if (st.homes.length >= HOMES) return json({ error: 'That is twelve. Take one down first.' }, 400);

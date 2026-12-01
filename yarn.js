@@ -90,7 +90,19 @@ const BLANKET_VS = HEAD + STITCH + `
 layout(location=0) in vec2 aTA; layout(location=1) in vec3 aInst;
 uniform mat4 uVP, uLVP; uniform vec3 uEye; uniform sampler2D uPalA, uPalB, uTile; uniform float uMix, uBump, uKnit;
 ${OUT}
-vec3 pal(sampler2D s, float r){ return texelFetch(s, ivec2(int(clamp(r, 0., uGrid.y - 1.)), 0), 0).rgb; }
+float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+/* the colour at one point of the yarn. u counts stitches along it, in the order they're made. Plain colours stop at the first line */
+vec3 pal(sampler2D s, float r, float u, float a){
+  int x = int(clamp(r, 0., uGrid.y - 1.)); vec4 c = texelFetch(s, ivec2(x, 0), 0); float t = floor(255.5 - c.a*255.); if(t < .5) return c.rgb;
+  vec4 b = texelFetch(s, ivec2(x, 1), 0); float n = floor(255.5 - b.a*255.), w = vn(vec2(u*9., a*1.1 + 3.));
+  if(t < 1.5) return mix(c.rgb, b.rgb, smoothstep(.15, .95, w*.6 + vn(vec2(u*31., a*2.3))*.5));
+  if(t > 3.5 && t < 4.5) return mix(c.rgb, b.rgb, smoothstep(.34, .78, vn(vec2(u*13., a*2.9))*.55 + vn(vec2(u*47., a*3.7))*.45));
+  if(t > 2.5 && t < 3.5){ float m = vn(vec2(u*1.15, a*.32 + 7.)) + (vn(vec2(u*8., a*1.6)) - .5)*.34, k = smoothstep(.66, .74, m); return mix(c.rgb, n > 2.5 ? mix(texelFetch(s, ivec2(x, 2), 0).rgb, b.rgb, smoothstep(.7, .8, m)) : b.rgb, k); }
+  float q = t > 4.5 ? u*1.5 + w*.9 : u*.58 + w*.2, i = floor(q), f = smoothstep(t > 4.5 ? .1 : .36, t > 4.5 ? .9 : .64, fract(q)), j = floor(pow(h1(i), 1.5)*n), k = floor(pow(h1(i + 1.), 1.5)*n);
+  return mix(texelFetch(s, ivec2(x, int(j)), 0).rgb, texelFetch(s, ivec2(x, int(k)), 0).rgb, f);
+}
 void main(){
   vec3 W; vUV = vec2((aInst.x + aTA.x)*2. + aInst.y*.37, aTA.y/6.2831853 + aInst.z);
   float b = uBump > 0. ? uBump*(textureLod(uTile, vUV, 1.).b - .5) : 0.;
@@ -98,7 +110,7 @@ void main(){
   float face = dot(W, uEye - vP) < 0. ? -1. : 1.;
   vA = vec4(f.x*face, f.y*face, face > 0. ? f.z : 1. - f.z*.6, 1.);
   float sw = smoothstep(0., .16, uMix*1.16 - ((aInst.x + aTA.x)/uGrid.x + aInst.y/uGrid.y)*.5);
-  if(uKnit > -.5){ float od = mod(aInst.y, 2.); sw = aInst.y*uGrid.x + (od < .5 ? aInst.x + aTA.x : uGrid.x - aInst.x - aTA.x) < uKnit ? 1. : 0.; } vCol = mix(pal(uPalA, f.w), pal(uPalB, f.w), sw); vCol = pow(vCol, vec3(2.2))*(.95 + .1*fract(aInst.z*7.3));
+  if(uKnit > -.5){ float od = mod(aInst.y, 2.); sw = aInst.y*uGrid.x + (od < .5 ? aInst.x + aTA.x : uGrid.x - aInst.x - aTA.x) < uKnit ? 1. : 0.; } float od2 = mod(aInst.y, 2.), yu = aInst.y*uGrid.x + (od2 < .5 ? aInst.x + aTA.x : uGrid.x - aInst.x - aTA.x); vCol = sw <= 0. ? pal(uPalA, f.w, yu, aTA.y) : sw >= 1. ? pal(uPalB, f.w, yu, aTA.y) : mix(pal(uPalA, f.w, yu, aTA.y), pal(uPalB, f.w, yu, aTA.y), sw); vCol = pow(vCol, vec3(2.2))*(.95 + .1*fract(aInst.z*7.3));
   vS = uLVP*vec4(vP + normalize(vN)*.011, 1.);
   gl_Position = uVP*vec4(vP, 1.);
 }`;
@@ -230,7 +242,7 @@ class Yarn {
     this.seg = o.threadSeg || 640; this.thread = this.tube(this.seg, 14, true); this.threadLite = this.tube(this.seg >> 1, 6, true); this.ribbon = this.tube(this.seg, 1, true); this.makeBall(o.ballSeg || 52, o.ballRing || 8);
     this.quad = gl.createVertexArray(); gl.bindVertexArray(this.quad); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf(new Float32Array([-1,-1,1,-1,-1,1,1,1]))); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
     this.maxPts = 1024; this.ptsTex = this.tex2(gl.RGBA32F, this.maxPts, gl.RGBA, gl.FLOAT, null, 4);
-    if (!this.page) { this.palA = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null); this.palB = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null); }
+    if (!this.page) { this.palA = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null, 4); this.palB = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null, 4); }
     this.size0 = o.shadow || 1536; [this.st, this.fb] = this.shadowMap(this.size0); this.soft = o.soft || (this.page ? 512 : 256); [this.ft, this.ffb] = this.shadowMap(this.soft);
     this.makeTile();
     this.s = { eye:[0,0,6], target:[0,0,0], fov:34, rot:[0,0,0], pos:[0,0,0], scale:[1,1], shift:[0,0], wave:.2, roll:0, gust:0, lift:0, prog:1, mix:1, sun:[.45,.75,.65], sunCol:[1.6,1.45,1.25], sky:[.3,.33,.4], ground:[.17,.14,.12], exp:.8, rim:.5, fat:.315, deep:0, shadow:1, floor:0, floorZ:-.3, reach:3.1, bump:0, nap:1, fuzz:2, hair:.3, grow:.05, close:false, rowsIn:null, thread:null, threads:[], ball:null, blanket:true, dent:[0,0,0,1], bend:[0,0,9,9], knit:-1, gobo:[0,0,0,1], pane:0, paneC:[.5,.37,.27], tapes:null };
@@ -287,7 +299,7 @@ class Yarn {
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, st, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return [st, fb];
   }
-  upload(t, rows) { const gl = this.gl, d = new Uint8Array(this.rows*4); rows.forEach((c, i) => d.set([c[0], c[1], c[2], 255], i*4)); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.rows, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); }
+  upload(t, rows) { const gl = this.gl, n = this.rows, d = new Uint8Array(n*16); rows.forEach((c, i) => { const m = c.m || [c]; for (let k = 0; k < 4; k++) { const v = m[k % m.length]; d.set([v[0], v[1], v[2], 255 - (k ? m.length : c.t || 0)], (k*n + i)*4); } }); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, n, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); }
   palette(rows) { this.upload(this.palA, rows); this.upload(this.palB, rows); this._a = this._b = rows; this.s.mix = 1; }
   pair(a, b) { if (this._a !== a) { this.upload(this.palA, a); this._a = a; } if (this._b !== b) { this.upload(this.palB, b); this._b = b; } }
   points(d, n, row = 0) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.ptsTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, n, 1, gl.RGBA, gl.FLOAT, d); }

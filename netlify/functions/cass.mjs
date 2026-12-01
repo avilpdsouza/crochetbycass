@@ -1025,7 +1025,7 @@ var getStore = (input, options) => {
 
 // src/lib.mjs
 var store = () => getStore({ name: "cass", consistency: "strong" });
-var EMPTY = { line: "", orders: false, homes: [], clip: null };
+var EMPTY = { line: "", orders: false, homes: [], clip: null, off: [] };
 var load = async (s) => ({ ...EMPTY, ...await s.get("state", { type: "json" }) });
 var ID = /^[0-9a-f]{16}$/;
 var plain = (v, n) => String(v ?? "").normalize("NFC").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim().slice(0, n);
@@ -1073,6 +1073,11 @@ var cass_default = async (req) => {
   }
   if (q.do === "orders") {
     st.orders = q.on === true;
+    return save();
+  }
+  if (q.do === "off") {
+    if (!Array.isArray(q.off) || q.off.length > 200 || !q.off.every((n) => typeof n === "string" && /^[a-z_]{2,30}$/.test(n))) return json({ error: "Which colours?" }, 400);
+    st.off = [...new Set(q.off)];
     return save();
   }
   if (q.do === "home") {

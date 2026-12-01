@@ -22,13 +22,15 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.conta
 matchMedia('(min-width:901px)').addEventListener('change', () => setMenu(false));
 
 /* ---------- colours and patterns ---------- */
-const C = { Cream:[238,223,206], Oat:[199,175,145], Truffle:[158,134,120], Blush:[214,166,156], Red:[150,24,30], Sage:[156,164,150], Forest:[44,72,56], Teal:[16,86,97], Navy:[38,52,82], Lilac:[176,156,202], Grey:[112,112,116], Charcoal:[52,51,54] };
+/* the film keeps its own shades. Make it yours uses Cass's: each is its first shade, with the rest and how it's dyed alongside */
+const P = { Cream:[238,223,206], Truffle:[158,134,120], Red:[150,24,30], Sage:[156,164,150], Teal:[16,86,97], Grey:[112,112,116] };
+const C = {}, KIN = window.YARN.list.split(';').map(r => { const [n, k, v] = r.split(':'), m = v.split(',').map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))), c = m[0].slice(); c.m = m; c.t = +k.slice(-1); C[n] = c; return { n, f: +k[0], l: k.includes('L') }; });
 const BLACK = [24,23,23], THREAD = [.305,.0091,.013];
-const pattern = (n, kind, main, acc) => Array.from({ length: n }, (_, i) => {
+const pattern = (n, kind, main, acc, base = C.Vintage) => Array.from({ length: n }, (_, i) => {
   const e = Math.min(i, n - 1 - i), k = e/n;
   if (kind === 'Pop of Colour') return e === 5 || e === 6 ? acc : e === 4 ? acc.map((v, j) => Math.round(lerp(v, main[j], .55))) : main;
-  if (kind === 'Cabin Sock') return k > .28 ? main : e >= 4 && e <= 5 ? acc : C.Cream;
-  if (kind === 'Team stripes') { const b = (i + 2) % 19; return b < 8 ? main : b === 10 || b === 11 || b === 15 || b === 16 ? acc : C.Cream; }
+  if (kind === 'Cabin Sock') return k > .28 ? main : e >= 4 && e <= 5 ? acc : base;
+  if (kind === 'Team stripes') { const b = (i + 2) % 19; return b < 8 ? main : b === 10 || b === 11 || b === 15 || b === 16 ? acc : base; }
   return main;
 });
 
@@ -41,11 +43,11 @@ const R = k ? k.rows : 38, flat = c => Array(R).fill(c);
 if (k) canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); off(); });
 
 const SHOW = [
-  ['Cabin Sock', pattern(R, 'Cabin Sock', C.Grey, C.Red), [228,224,220]],
-  ['Cream', flat(C.Cream), [233,224,211]],
-  ['Sage', flat(C.Sage), [214,221,209]],
-  ['Truffle', flat(C.Truffle), [229,217,208]],
-  ['Team stripes', pattern(R, 'Team stripes', C.Teal, BLACK), [206,222,222]]
+  ['Cabin Sock', pattern(R, 'Cabin Sock', P.Grey, P.Red, P.Cream), [228,224,220]],
+  ['Cream', flat(P.Cream), [233,224,211]],
+  ['Sage', flat(P.Sage), [214,221,209]],
+  ['Truffle', flat(P.Truffle), [229,217,208]],
+  ['Team stripes', pattern(R, 'Team stripes', P.Teal, BLACK, P.Cream), [206,222,222]]
 ];
 const NIGHT = [20,16,13];
 /* light through a window, by the visitor's own clock: hour, sun, its colour, sky, ground, page, window, where it falls, lamp glow */
@@ -217,21 +219,32 @@ function thread(q, dt, tip, W, H, tall, c, now) {
 }
 
 /* ---------- design your own ---------- */
-const pick = { style: 'Cabin Sock', c1: 'Grey', c2: 'Red', size: 1 };
+const pick = { style: 'Cabin Sock', c1: 'Grey', c2: 'Rich Burgundy', size: 1 };
 const STYLES = ['Solid', 'Pop of Colour', 'Cabin Sock', 'Team stripes'];
 const SIZES = [['30 x 50 in', 120, .8, .86], ['40 x 60 in', 140, 1, 1], ['50 x 70 in', 200, 1.18, 1.12]];
 const radio = (box, name, list, on, make) => { box.innerHTML = list.map((v, i) => make(v, i, `<input type="radio" name="${name}" value="${i}"${i === on ? ' checked' : ''}>`)).join(''); };
-const names = Object.keys(C);
+const names = KIN.map(y => y.n), kin = n => KIN[names.indexOf(n)], slug = n => n.toLowerCase().replace(/[ -]/g, '_');
+/* names the site used before Cass's own list */
+const WAS = { cream: 'Vintage', oat: 'Bone', truffle: 'Taupe Grey', blush: 'Chalk Pink', red: 'Rich Burgundy', sage: 'Misty Green', forest: 'Malachite', teal: 'Blue Spruce', charcoal: 'Black' };
 radio($('#styles'), 'style', STYLES, 2, (v, i, inp) => `<label>${inp}${v}</label>`);
-for (const id of ['c1', 'c2']) radio($('#' + id), id, names, names.indexOf(pick[id]), (v, i, inp) => `<label title="${v}">${inp.replace('>', ` aria-label="${v}">`)}</label>`);
-for (const id of ['c1', 'c2']) [...$('#' + id).children].forEach((l, i) => { l.style.setProperty('--c', `rgb(${C[names[i]]})`); l.style.setProperty('--i', i); });
+const ballAt2 = i => '--x:' + i % 12 + ';--y:' + Math.floor(i/12);
+for (const id of ['c1', 'c2']) radio($('#' + id), id, KIN, names.indexOf(pick[id]), (y, i, inp) => `<label title="${y.n}" data-f="${y.f}"${y.l ? ' class="lim"' : ''} style="${ballAt2(i)};--c:rgb(${C[y.n]})">${inp.replace('>', ` aria-label="${y.n}${y.l ? ', while it lasts' : ''}">`)}<span>${y.n}</span></label>`);
+/* ten families: a tap runs the wall to that family, and the wall lights the family it's on */
+for (const id of ['c1', 'c2']) {
+  const w = $('#' + id), bar = w.previousElementSibling, first = f => [...w.children].find(l => +l.dataset.f === f && !l.hidden); bar.innerHTML = window.YARN.families.map((f, i) => `<button type="button" data-f="${i}" aria-pressed="false">${f}</button>`).join(''); const bs = [...bar.children]; let on = -1, t = 0;
+  const lit = f => { if (f === on) return; on = f; bs.forEach((b, i) => b.setAttribute('aria-pressed', i === f)); const b = bs[f]; if (b) bar.scrollTo({ left: b.offsetLeft - bar.offsetLeft - 16, behavior: RM ? 'auto' : 'smooth' }); };
+  const spot = () => { t = 0; if (!w.clientWidth) return; const l = w.scrollLeft, v = w.scrollTop, flat = w.scrollWidth > w.clientWidth + 4; let f = 0; if (flat && l + w.clientWidth > w.scrollWidth - 6 || !flat && v + w.clientHeight > w.scrollHeight - 6) f = on > 0 ? on : 9; else for (const b of w.children) { if (b.hidden) continue; if (flat ? b.offsetLeft <= l + 40 : b.offsetTop <= v + 30) f = +b.dataset.f; else break; } lit(f); };
+  w.addEventListener('scroll', () => { if (!t) t = requestAnimationFrame(spot); }, { passive: true }); bs.forEach((b, i) => b.addEventListener('click', () => { wake(); const l = first(i); if (!l) return; w.scrollTo({ left: l.offsetLeft - 14, top: l.offsetTop - 8, behavior: RM ? 'auto' : 'smooth' }); lit(i); })); w.see = () => { const l = w.querySelector(':checked')?.closest('label'); if (l && w.clientWidth) { w.scrollTo({ left: l.offsetLeft - w.clientWidth/2 + 40, top: l.offsetTop - w.clientHeight/2 + 34, behavior: 'instant' }); lit(+l.dataset.f); } };
+}
+for (const b of $$('.which button')) b.addEventListener('click', () => { wake(); which(b.dataset.w); });
+function which(w) { panel.dataset.w = w; for (const b of $$('.which button')) b.setAttribute('aria-pressed', b.dataset.w === w); $('#' + w).see(); }
 radio($('#sizes'), 'size', SIZES, 1, (v, i, inp) => `<label>${inp}${v[0]}<small>$${v[1]}</small></label>`);
 let dScale = [1, 1], spin = 0, tilt = 0, vSpin = 0, drag = null, kn = 1, knFrom = null, knCol = THREAD, rowsNow = null, rowsOld = null, tapeTo = 0, tapeOn = 0, tapePic = null;
 const lin = c => c.map(v => Math.pow(v/255, 2.2)), panel = $('#panel'), dh = $('#dh'), navH = () => at0(nav).height, sheetUp = () => innerWidth <= 900 && innerHeight > innerWidth;
 const words = () => `${pick.style === 'Solid' ? pick.c1 : `${pick.style} in ${pick.c1}${pick.c1 === pick.c2 ? '' : ' and ' + pick.c2}`}, ${SIZES[pick.size][0].replace(/ /g, ' ')}`;
 function refresh(instant) {
   const striped = pick.style !== 'Solid';
-  $('#f2').hidden = !striped; $('[data-tab=c2]').disabled = !striped; if (!striped && panel.dataset.tab === 'c2') tab('c1'); $('#o1').textContent = pick.c1; $('#o2').textContent = pick.c2; $('#price').textContent = '$' + SIZES[pick.size][1]; $('#line').textContent = words();
+  $('#f2').hidden = !striped; $('[data-tab=c2]').disabled = $('[data-w=c2]').disabled = !striped; if (!striped && panel.dataset.tab === 'c2') tab('c1'); if (!striped && panel.dataset.w === 'c2') which('c1'); $('#o1').textContent = pick.c1; $('#o2').textContent = pick.c2; $('#price').textContent = '$' + SIZES[pick.size][1]; $('#line').textContent = words(); { const l = [pick.c1, striped ? pick.c2 : ''].filter((n, i, a) => n && kin(n).l && a.indexOf(n) === i); $('#lim').textContent = l.length ? l.join(' and ') + (l.length > 1 ? ': while they last.' : ': while it lasts.') : ''; }
   panel.dispatchEvent(new Event('design'));
   const rows = pattern(R, pick.style, C[pick.c1], C[pick.c2]);
   if (instant === true || !rowsNow) { rowsNow = rowsOld = rows; kn = 1; return; }
@@ -240,10 +253,10 @@ function refresh(instant) {
 panel.addEventListener('change', e => { wake(); const i = +e.target.value, b = e.target.closest('label').getBoundingClientRect(); knFrom = [b.left + b.width/2, b.top + b.height/2]; if (e.target.name === 'c1' || e.target.name === 'c2') knCol = lin(C[names[i]]); else knCol = lin(C[pick.c1]); if (e.target.name === 'size') tapeTo = performance.now() + 6000; pick[e.target.name] = e.target.name === 'style' ? STYLES[i] : e.target.name === 'size' ? i : names[i]; refresh(); });
 $('#panel').addEventListener('submit', e => e.preventDefault());
 for (const b of $$('.tabs button')) b.addEventListener('click', () => { wake(); tab(b.dataset.tab); });
-function tab(t) { panel.dataset.tab = t; for (const b of $$('.tabs button')) b.setAttribute('aria-pressed', b.dataset.tab === t); }
-const choose = (st, a, b, z) => { if (st) pick.style = st; if (a) pick.c1 = a; if (b) pick.c2 = b; if (z >= 0) pick.size = z; for (const [n, v] of [['style', STYLES.indexOf(pick.style)], ['c1', names.indexOf(pick.c1)], ['c2', names.indexOf(pick.c2)], ['size', pick.size]]) $('input[name=' + n + '][value="' + v + '"]').checked = true; knFrom = null; refresh(); };
+function tab(t) { panel.dataset.tab = t; for (const b of $$('.tabs button')) b.setAttribute('aria-pressed', b.dataset.tab === t); if (t === 'c1' || t === 'c2') $('#' + t).see(); }
+const choose = (st, a, b, z) => { if (st) pick.style = st; if (C[a]) pick.c1 = a; if (C[b]) pick.c2 = b; if (z >= 0) pick.size = z; for (const [n, v] of [['style', STYLES.indexOf(pick.style)], ['c1', names.indexOf(pick.c1)], ['c2', names.indexOf(pick.c2)], ['size', pick.size]]) $('input[name=' + n + '][value="' + v + '"]').checked = true; knFrom = null; refresh(); for (const id of ['c1', 'c2']) $('#' + id).see(); };
 /* a shared link opens on that blanket */
-{ const m = (new URLSearchParams(location.search).get('b') || '').split('-'), n = v => names.find(x => x.toLowerCase() === v), st = { solid: 0, pop: 1, cabin: 2, team: 3 }[m[0]]; if (st >= 0 && n(m[1]) && n(m[2]) && /^[012]$/.test(m[3])) choose(STYLES[st], n(m[1]), n(m[2]), +m[3]); }
+{ const m = (new URLSearchParams(location.search).get('b') || '').split('-'), n = v => names.find(x => slug(x) === v) || WAS[v], st = { solid: 0, pop: 1, cabin: 2, team: 3 }[m[0]]; if (st >= 0 && n(m[1]) && n(m[2]) && /^[012]$/.test(m[3])) choose(STYLES[st], n(m[1]), n(m[2]), +m[3]); }
 refresh(true);
 let toastT; const toast = m => { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); };
 $('#order').addEventListener('click', () => { const msg = `Hi Cass! I'd like a blanket: ${words()}.`; navigator.clipboard?.writeText(msg).then(() => toast('Copied. Paste it in your message.'), () => toast(words())); });
@@ -301,10 +314,11 @@ function route() {
   lane.rb = laneR(); lane.r = lane.rb*.15;
   const G = box('.gallery'), gt = box('.gallery .top'), gh = box('.gallery h2'), gc = box('.ctrl'), rl = box('.rail'), wd = box('.words'), bb = box('.big'), ex = box('.expand'), de = box('.design'), fr = box('.friends'), ft = box('.friends .top'), fh = box('.friends h2'), be = box('.bento'), ig = box('.insta'), it = box('.insta .top'), ih = box('.insta h2'), il = box('.insta .top .text'), st = box('.strip'), la = box('.last'), ba = box('.last .badge');
   const textEnd = q => { const r = document.createRange(); r.selectNodeContents($(q)); let m = 0; for (const b of r.getClientRects()) m = Math.max(m, b.right); return m; };
-  const hl = $('.homes') && box('.homes .line'), hs = hl && box('.homes'); const X = f => f*W, edge = small ? X(.03) : X(.042), x0 = X(laneX(W, vh)), between = (a, b, f) => b.l - a.r > 120 && b.t < a.b ? (a.r + b.l)/2 : X(f), gap = be.b + (it.t - be.b)*(W < 1100 ? .34 : .46), cw = small ? 22 : W < 1100 ? 28 : 42;
+  const hl = $('.homes') && box('.homes .line'), hs = hl && box('.homes'); const X = f => f*W, edge = small ? X(.03) : X(.042), x0 = X(laneX(W, vh)), between = (a, b, f) => b.l - a.r > 34 && b.t < a.b ? (a.r + b.l)/2 : X(f), gap = be.b + (it.t - be.b)*(W < 1100 ? .34 : .46), cw = small ? 22 : W < 1100 ? 28 : 42;
   // hangs down the end of the film, over the edge, past the heading and behind the blankets
   const d = pen(x0, G.t - vh*1.35).to(x0, G.t + 10, 0, 1, .33).to(x0 - X(.012), G.t + (gt.t - G.t)*.34, -.25, 1);
   if (small) { const clear = gh.w ? Math.min(W - lane.r - 3, Math.max(X(.86), textEnd('.gallery h2') + lane.r*2.4)) : X(.86); d.to(clear, gh.cy, 0, 1).to(X(.8), rl.t + 60, -.5, 1); } else d.to(X(.73), G.t + (gt.t - G.t)*.6, -1, .1).curl(cw, -1).to(between(gh, gc, .64), gt.cy, -.12, 1);
+  if (!small && gc.h && gc.l < X(.6)) d.to(Math.max(edge + 20, gc.l - lane.r*3 - 14), gc.cy, -.1, 1);
   d.to(X(small ? .2 : .42), rl.cy, -.3, 1).to(X(.3), rl.b + (G.b - rl.b)*.34, .7, 1).to(X(.55), rl.b + (G.b - rl.b)*.62, 1, -.05).curl(small ? 22 : 40, -1).to(X(.935), wd.t + 20, .1, 1);
   // the words: down the side, then under the last line
   d.to(X(small ? 1 : .965), bb.cy, -.05, 1).to(X(.78), bb.b + (wd.b - bb.b)*.5, -1, .1).curl(small ? 22 : 38, 1).to(X(.2), wd.b - (wd.b - bb.b)*.28, -1, .35).to(X(.09), ex.t + 30, 0, 1);
@@ -448,7 +462,7 @@ const dots = $('.dots'), play = $('.play'); let cur = 0, auto = !RM, inView = fa
 dots.innerHTML = cards.map(c => `<button type="button" aria-label="${c.querySelector('h3').textContent}"><i></i></button>`).join('');
 const db = [...dots.children];
 const go = i => { cur = (i + cards.length) % cards.length; clock = 0; rail.scrollTo({ left: cards[cur].offsetLeft - cards[0].offsetLeft, behavior: RM ? 'auto' : 'smooth' }); mark(); };
-const mark = () => db.forEach((b, i) => b.setAttribute('aria-current', i === cur));
+const nth = $('.nth'), mark = () => { db.forEach((b, i) => b.setAttribute('aria-current', i === cur)); nth.textContent = (cur + 1) + ' of ' + cards.length; };
 db.forEach((b, i) => b.addEventListener('click', () => go(i)));
 const setAuto = o => { auto = o; play.classList.toggle('off', !o); play.setAttribute('aria-label', o ? 'Pause' : 'Play'); if (!o) db.forEach(b => b.style.setProperty('--t', 1)); };
 play.addEventListener('click', () => setAuto(!auto));
@@ -464,7 +478,7 @@ setInterval(() => { if (!auto || !inView || held || document.hidden) return; clo
 
 /* ---------- a blanket's own page ---------- */
 const one = $('#one'), ph = one.querySelector('.ph'), phi = ph.querySelector('img'), card = id => cards.find(c => c.dataset.id === id); let showing = null;
-const fill = c => { const d = c.dataset, i = c.querySelector('img'); showing = c; phi.src = i.src; phi.alt = i.alt; $('#on').textContent = c.querySelector('h3').textContent; one.querySelector('.say1').textContent = c.querySelector('p').textContent; one.querySelector('.bl').innerHTML = d.balls.split(',').map(n => '<i style="--i:' + n + '"></i>').join(''); const pr = one.querySelector('.pr'); pr.hidden = !d.style; pr.innerHTML = SIZES.slice(0, d.baby ? 1 : 3).map(z => '<li>' + z[0].replace(/ /g, '\u00a0') + '<b>$' + z[1] + '</b></li>').join(''); $('#omake').textContent = d.style ? 'Make this one' : 'Design yours'; };
+const fill = c => { const d = c.dataset, i = c.querySelector('img'); showing = c; phi.src = i.src; phi.alt = i.alt; $('#on').textContent = c.querySelector('h3').textContent; one.querySelector('.say1').textContent = c.querySelector('p').textContent; one.querySelector('.bl').innerHTML = d.balls.split(',').map(n => '<i style="' + ballAt2(names.indexOf(n)) + '"></i>').join(''); const pr = one.querySelector('.pr'); pr.hidden = !d.style; pr.innerHTML = SIZES.slice(0, d.baby ? 1 : 3).map(z => '<li>' + z[0].replace(/ /g, '\u00a0') + '<b>$' + z[1] + '</b></li>').join(''); $('#omake').textContent = d.style ? 'Make this one' : 'Design yours'; };
 const openCard = (c, from) => { if (!c || one.open) return; fill(c); const a = (from || c).getBoundingClientRect(); one.showModal(); one.scrollTop = 0; root.style.overflow = 'hidden'; try { if (history.state?.card !== c.dataset.id) history.pushState({ card: c.dataset.id }, '', '#blanket-' + c.dataset.id); } catch (e) {} if (RM) return; const b = ph.getBoundingClientRect(), o = { duration: 460, easing: 'cubic-bezier(.22,.8,.2,1)' }; ph.animate([{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width/b.width + ',' + a.height/b.height + ')', borderRadius: '28px' }, { transform: 'none' }], o); one.animate([{ backgroundColor: 'rgba(248,245,240,0)' }, { backgroundColor: 'rgb(248,245,240)' }], o); [...one.querySelector('.tx').children].forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { ...o, duration: 520, delay: 90 + i*45, fill: 'backwards' })); };
 const shut = () => { if (one.open) one.close(); root.style.overflow = ''; }, closeCard = () => { if (history.state?.card) history.back(); else shut(); };
 addEventListener('popstate', () => { const c = history.state?.card; if (c) openCard(card(c)); else shut(); }); one.addEventListener('cancel', e => { e.preventDefault(); closeCard(); }); one.addEventListener('close', () => root.style.overflow = ''); one.querySelector('.x').addEventListener('click', closeCard);
@@ -479,7 +493,7 @@ rungs.forEach((b, i) => { b.addEventListener('click', () => { face(i); openCard(
 $('#lsee').addEventListener('click', () => openCard(card(rungs[rung].dataset.card), rungs[rung])); $('#lmake').addEventListener('click', () => pickIt(card(rungs[rung].dataset.card)));
 face(0);
 /* ---------- knitted progress ---------- */
-new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { design.classList.add('near'); o.disconnect(); } }, { rootMargin: '250% 0px' }).observe(design);
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { design.classList.add('near'); for (const id of ['c1', 'c2']) $('#' + id).see(); o.disconnect(); } }, { rootMargin: '250% 0px' }).observe(design);
 const rows = $('#rows'), knit = rows.querySelector('i'), pic = lad.querySelector('.pic'); let pWas = -1, shown = false;
 function progress() {
   const max = deep() - innerHeight, p = max > 0 ? clamp(SY/max) : 0; if (Math.abs(p - pWas) > .0004) { pWas = p; const flat = innerWidth <= 900; knit.style.transform = flat ? 'translate3d(' + ((p - 1)*100).toFixed(2) + '%,0,0)' : 'translate3d(0,' + ((p - 1)*100).toFixed(2) + '%,0)'; } const show = SY > innerHeight*.4; if (show !== shown) rows.classList.toggle('on', shown = show);
@@ -488,7 +502,7 @@ function progress() {
 rows.addEventListener('pointerdown', e => { rows.setPointerCapture(e.pointerId); const to = v => scrollTo({ top: v.clientY/innerHeight*(root.scrollHeight - innerHeight), behavior: 'instant' }), mv = v => to(v); to(e); rows.addEventListener('pointermove', mv); rows.addEventListener('pointerup', () => rows.removeEventListener('pointermove', mv), { once: true }); });
 /* everything that can wait, once the opening has settled */
 { const go = () => idle(() => { const v = (document.currentScript || $('script[src*="main.js"]')).src.split('?')[1] || '', l = document.createElement('link'), s = document.createElement('script'); l.rel = 'stylesheet'; l.href = 'more.css?' + v; l.onload = () => { s.src = 'more.js?' + v; document.body.append(s); }; document.head.append(l); }); let n = 0; const wait = () => !k || landed || sp > .06 || ++n > 30 ? setTimeout(go, k ? 500 : 60) : setTimeout(wait, 200); if (document.readyState === 'complete') wait(); else addEventListener('load', wait); }
-window.Cass = { $, $$, clamp, lerp, ease, span, RM, phone, pick, words, SIZES, STYLES, C, BLACK, names, pattern, R, choose, wake, toast, snap, sheetUp, tab, card, root, design, get k() { return k; }, get showing() { return showing; } };
+window.Cass = { $, $$, clamp, lerp, ease, span, RM, phone, pick, words, SIZES, STYLES, C, BLACK, names, kin, slug, KIN, pattern, R, which, ballAt2, choose, wake, toast, snap, sheetUp, tab, card, root, design, get k() { return k; }, get showing() { return showing; } };
 /* what has focus is never left under the header, or off the side of the pictures */
 document.addEventListener('focusin', e => { const t = e.target.closest?.('label') || e.target; if (nav.contains(t) || one.contains(t) || !t.matches?.(':focus-visible, :has(:focus-visible)')) return; const b = t.getBoundingClientRect(), n = nav.offsetHeight + 14; if (b.top < n && b.height < innerHeight*.7) scrollBy({ top: b.top - n, behavior: 'instant' }); const w = t.closest('.run'); if (w) { w.style.setProperty('--x', -Math.max(0, Math.min(w.scrollWidth - innerWidth, t.offsetLeft - 24)) + 'px'); } });
 })();

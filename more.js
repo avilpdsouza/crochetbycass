@@ -8,8 +8,10 @@ const svg = n => '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" st
 const CLOSE = '<button class="x" type="button" aria-label="Close">' + svg('x') + '</button>';
 const HOME = (document.querySelector('link[rel=canonical]') || location).href.replace(/[?#].*$/, ''), SHORT = HOME.replace(/^https?:\/\//, '').replace(/\/$/, '');
 const CODE = ['solid', 'pop', 'cabin', 'team'];
-const link = () => HOME + '?b=' + [CODE[STYLES.indexOf(pick.style)], pick.c1, pick.c2, pick.size].join('-').toLowerCase() + '#design';
+const link = () => HOME + '?b=' + [CODE[STYLES.indexOf(pick.style)], X.slug(pick.c1), X.slug(pick.c2), pick.size].join('-') + '#design';
 const rowsFor = () => pattern(X.R, pick.style, C[pick.c1], C[pick.c2]);
+/* what Cass needs on the hook: each yarn and how much of the blanket it is */
+const yarns = () => { const rows = rowsFor(), n = new Map(); for (const r of rows) { const k = r === C.Vintage && pick.c1 !== 'Vintage' && pick.c2 !== 'Vintage' ? 'Vintage' : r === C[pick.c1] ? pick.c1 : r === C.Vintage ? 'Vintage' : pick.c2; n.set(k, (n.get(k) || 0) + 1); } return [...n].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(v/rows.length*100) + '%' + (X.kin(k).l ? ' (limited)' : '')).join(', '); };
 const main = () => { const [w, z] = [words(), SIZES[pick.size]]; return { name: w.slice(0, w.lastIndexOf(',')), size: z[0], price: '$' + z[1] }; };
 
 /* ---------- sheets that open over the page, and close with the back button ---------- */
@@ -21,13 +23,15 @@ const closeSheet = d => { if (history.state && history.state.sheet) history.back
 addEventListener('popstate', () => { const want = history.state && history.state.sheet; for (const n in sheets) if (n !== want && sheets[n].open) sheets[n].close(); });
 
 /* ---------- what Cass adds herself ---------- */
-let live = { line: '', orders: false, homes: [], clip: null };
+let live = { line: '', orders: false, homes: [], clip: null, off: [] };
 const tag = p => { const t = el('<p class="woven" hidden></p>'); p(t); return t; }, tags = [];
 const askText = () => { for (const a of $$('[data-ask]')) a.textContent = live.orders ? a.dataset.ask : a.dataset.msg; };
 function paintLive() {
-  for (const t of tags) { t.textContent = live.line; t.hidden = !live.line; } $('.last').classList.toggle('tagged', !!live.line); askText(); if (live.homes.length) homes(); if (live.clip) hands();
+  for (const t of tags) { t.textContent = live.line; t.hidden = !live.line; } $('.last').classList.toggle('tagged', !!live.line); askText(); if (live.homes.length) homes(); if (live.clip) hands(); soldOut();
 }
-async function fetchLive() { if (location.protocol === 'file:') return; try { const r = await fetch('/api/site'); if (!r.ok) return; const d = await r.json(), s = v => typeof v === 'string' ? v : ''; live = { line: s(d.line).slice(0, 48), orders: d.orders === true, homes: (Array.isArray(d.homes) ? d.homes : []).filter(h => /^[0-9a-f]{16}$/.test(h.id)).slice(0, 12), clip: d.clip && /^[0-9a-f]{16}$/.test(d.clip.id) ? d.clip : null }; paintLive(); } catch (e) {} }
+/* colours Cass has run out of leave the wall */
+function soldOut() { const off = new Set(live.off); for (const l of $$('.wall label')) l.hidden = off.has(X.slug(l.title)); for (const t of $$('.team label')) t.hidden = TEAMS[+t.querySelector('input').value].slice(1).some(n => off.has(X.slug(n))); const ok = n => !off.has(X.slug(n)), next = n => ok(n) ? n : (X.KIN.find(y => ok(y.n) && y.f === X.kin(n).f) || X.KIN.find(y => ok(y.n))).n; if (off.size && off.size < names.length && !(ok(pick.c1) && ok(pick.c2))) choose('', next(pick.c1), next(pick.c2)); }
+async function fetchLive() { if (location.protocol === 'file:') return; try { const r = await fetch('/api/site'); if (!r.ok) return; const d = await r.json(), s = v => typeof v === 'string' ? v : ''; live = { line: s(d.line).slice(0, 48), orders: d.orders === true, homes: (Array.isArray(d.homes) ? d.homes : []).filter(h => /^[0-9a-f]{16}$/.test(h.id)).slice(0, 12), clip: d.clip && /^[0-9a-f]{16}$/.test(d.clip.id) ? d.clip : null, off: Array.isArray(d.off) ? d.off : [] }; paintLive(); } catch (e) {} }
 
 /* ---------- the order form. It goes to Cass by e-mail, and nobody needs Instagram ---------- */
 const FRIENDS = $$('.bento figcaption').map(f => f.textContent);
@@ -41,7 +45,7 @@ function makeAsk() {
     '<div class="two"><label class="f">Phone, if you like texts<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30"></label><label class="f">Need it by a date?<input name="needed" type="date"></label></div>' +
     '<label class="f">Anything else?<textarea name="note" rows="3" maxlength="1200"></textarea></label>' +
     '<p class="hp" aria-hidden="true"><label>Leave this empty<input name="company" tabindex="-1" autocomplete="off"></label></p>' +
-    '<p class="err" role="alert" hidden></p><div class="cta"><button class="pill" type="submit">Send to Cass</button><a class="text" href="https://ig.me/m/crochet_bycass" target="_blank" rel="noopener">Or message on Instagram</a></div><p class="fine">Cass e-mails you back. Nothing to pay here.</p></form>' +
+    '<p class="err" role="alert" hidden></p><div class="cta"><button class="pill" type="submit">Send to Cass</button><a class="text" href="https://ig.me/m/crochet_bycass" target="_blank" rel="noopener">Or message on Instagram</a></div><p class="fine">Cass e-mails you back, and nothing is paid here. Blankets are paid in full before they\'re made. All sales are final, and sizes are approximate.</p></form>' +
     '<div class="sent" tabindex="-1" hidden><svg viewBox="0 0 220 120" width="220" height="120" fill="none" stroke="#A41017" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M110 62C70 8 18 16 24 48C29 76 78 72 110 62C142 72 191 76 196 48C202 16 150 8 110 62C98 82 84 96 62 110M110 62C122 82 136 96 158 110"/></svg><h2>Sent.</h2><p>Cass has it, and e-mails you back.</p><div class="cta"><button class="pill" type="button">Done</button></div></div>');
   const f = ask.querySelector('form'), err = f.querySelector('.err'), k = () => { const w = f.what.value; for (const e of f.querySelectorAll('[data-k]')) e.hidden = e.dataset.k !== w; };
   tags.push(f.querySelector('.woven')); f.addEventListener('change', k); f.querySelector('.ch').addEventListener('click', () => { closeSheet(ask); setTimeout(() => X.design.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }), 60); });
@@ -51,7 +55,7 @@ function makeAsk() {
   f.addEventListener('submit', async e => {
     e.preventDefault(); const b = f.querySelector('[type=submit]'); if (b.disabled) return;
     if (!f.name.value.trim()) return bad('name', 'Your name, please.'); if (!f.email.value.trim() || !f.email.checkValidity()) return bad('email', 'An e-mail Cass can answer.');
-    const m = main(), w = f.what.value, o = new URLSearchParams({ 'form-name': 'order', what: w, blanket: w === 'A blanket' ? (about || m.name + ', ' + m.size + ', ' + m.price) : '', friend: w === 'A friend' ? f.friend.value : '', name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), needed: f.needed.value, note: f.note.value.trim(), design: w === 'A blanket' && !about ? link() : '', company: f.company.value, subject: 'New order: ' + (w === 'A blanket' ? about || m.name + ', ' + m.size : w === 'A friend' ? f.friend.value : 'something custom') });
+    const m = main(), w = f.what.value, o = new URLSearchParams({ 'form-name': 'order', what: w, blanket: w === 'A blanket' ? (about || m.name + ', ' + m.size + ', ' + m.price) : '', friend: w === 'A friend' ? f.friend.value : '', name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), needed: f.needed.value, note: f.note.value.trim(), yarn: w === 'A blanket' && !about ? yarns() : '', design: w === 'A blanket' && !about ? link() : '', company: f.company.value, subject: 'New order: ' + (w === 'A blanket' ? about || m.name + ', ' + m.size : w === 'A friend' ? f.friend.value : 'something custom') });
     b.disabled = true; b.textContent = 'Sending'; let sent = false; try { const r = await fetch('/order.html', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: o.toString() }); sent = r.ok; } catch (x) {}
     b.disabled = false; b.textContent = 'Send to Cass'; if (!sent) { say("That didn't send. Try again, or message Cass on Instagram."); err.scrollIntoView({ block: 'nearest' }); return; }
     f.hidden = true; const s = ask.querySelector('.sent'); s.hidden = false; ask.scrollTop = 0; s.focus(); for (const n of ['needed', 'note', 'phone']) f[n].value = '';
@@ -139,7 +143,7 @@ if (X.k) {
 tags.push(tag(t => $('.last h2').after(t)));
 
 /* ---------- teams, by their colours ---------- */
-const TEAMS = [['Toronto hockey', 'Navy', 'Navy'], ['Detroit hockey', 'Red', 'Red'], ['Montreal hockey', 'Red', 'Navy'], ['Ottawa hockey', 'Charcoal', 'Red'], ['Buffalo hockey', 'Navy', 'Oat'], ['Sarnia hockey', 'Charcoal', 'Oat'], ['Chatham hockey', 'Red', 'Charcoal'], ['London hockey', 'Forest', 'Oat'], ['Windsor hockey', 'Navy', 'Red'], ['Toronto baseball', 'Navy', 'Red'], ['Toronto basketball', 'Red', 'Charcoal'], ['San Jose hockey', 'Teal', 'Charcoal']];
+const TEAMS = [['Toronto hockey', 'Navy', 'Navy'], ['Detroit hockey', 'Rich Burgundy', 'Rich Burgundy'], ['Montreal hockey', 'Rich Burgundy', 'Navy'], ['Ottawa hockey', 'Black', 'Rich Burgundy'], ['Buffalo hockey', 'Navy', 'Gold'], ['Sarnia hockey', 'Black', 'Gold'], ['Chatham hockey', 'Rich Burgundy', 'Black'], ['London hockey', 'Malachite', 'Gold'], ['Windsor hockey', 'Navy', 'Rich Burgundy'], ['Toronto baseball', 'Dazzle Blue', 'Rich Burgundy'], ['Toronto basketball', 'Rich Burgundy', 'Grey'], ['San Jose hockey', 'Blue Spruce', 'Black']];
 {
   const rgb = n => 'rgb(' + C[n] + ')', fs = el('<fieldset class="team" data-for="team" hidden><legend>Team colours</legend><div tabindex="-1">' + TEAMS.map((t, i) => '<label style="--a:' + rgb(t[1]) + ';--b:' + rgb(t[2]) + '"><input type="radio" name="team" value="' + i + '"><i></i>' + t[0] + '</label>').join('') + '</div></fieldset>'), panel = $('#panel'), tb = el('<button type="button" data-tab="team" aria-pressed="false" hidden>Team</button>');
   $('.panel .seg').after(fs); $('.tabs [data-tab=style]').after(tb); tb.addEventListener('click', () => { wake(); X.tab('team'); });
