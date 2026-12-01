@@ -1,0 +1,15 @@
+{
+  "name": "cass-functions",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild site.mjs cass.mjs --bundle --platform=node --target=node20 --format=esm --outdir=../netlify/functions --out-extension:.js=.mjs --legal-comments=none \"--banner:js=import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\""
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.12",
+    "@netlify/functions": "6.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

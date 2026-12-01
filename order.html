@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Order from Cass</title>
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="stylesheet" href="styles-page.css?v=8">
+</head>
+<body>
+<main>
+  <a class="logo" href="/"><img src="assets/next/logo-l.webp" width="1189" height="447" alt="Crochet by Cass, home"></a>
+  <h1>Order from Cass.</h1>
+  <form name="order" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="company">
+    <input type="hidden" name="form-name" value="order">
+    <input type="hidden" name="subject" value="New order">
+    <input type="hidden" name="design" value="">
+    <fieldset><legend>What would you like?</legend><label class="r"><input type="radio" name="what" value="A blanket" checked>A blanket</label><label class="r"><input type="radio" name="what" value="A friend">A friend</label><label class="r"><input type="radio" name="what" value="Something custom">Something custom</label></fieldset>
+    <label class="f">Which blanket, colours and size?<input name="blanket" maxlength="200"></label>
+    <label class="f">Which friend?<input name="friend" maxlength="100"></label>
+    <label class="f">Your name<input name="name" autocomplete="name" required maxlength="80"></label>
+    <label class="f">Your e-mail<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
+    <label class="f">Phone, if you like texts<input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
+    <label class="f">Need it by a date?<input name="needed" type="date"></label>
+    <label class="f">Anything else?<textarea name="note" rows="3" maxlength="1200"></textarea></label>
+    <p class="hp" aria-hidden="true"><label>Leave this empty<input name="company" tabindex="-1" autocomplete="off"></label></p>
+    <button type="submit">Send to Cass</button>
+    <p class="soft">Cass e-mails you back. Nothing to pay here.</p>
+  </form>
+</main>
+</body>
+</html>

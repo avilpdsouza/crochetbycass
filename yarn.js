@@ -33,7 +33,7 @@ function bake(n = 256) {
 
 /* ---------- shaders ---------- */
 const STITCH = `
-uniform mat4 uModel; uniform vec2 uGrid; uniform float uTime, uWave, uRoll, uHead, uGust, uScale, uFat, uLift, uGrow; uniform vec4 uDent;
+uniform mat4 uModel; uniform vec2 uGrid; uniform float uTime, uWave, uRoll, uHead, uGust, uScale, uFat, uLift, uGrow; uniform vec4 uDent, uBend;
 const float TAU = 6.2831853, RH = .78, A = .2, H = .84, D = .22, K = .17;
 vec2 half2(){ return vec2(uGrid.x, uGrid.y*RH)*uScale*.5; }
 vec3 sheet(vec2 p){
@@ -50,6 +50,14 @@ vec3 sheet(vec2 p){
     float y0 = mix(hs.y*1.01, -hs.y*.8, uRoll), l = p.y - y0;
     if(l > 0.){ float th = .2, L = hs.y - y0, Ro = sqrt(.012 + L*th/3.14159), rho = sqrt(max(.0016, Ro*Ro - l*th/3.14159)), a = TAU*(Ro - rho)/th;
       q.y = y0 + rho*sin(a); q.z = Ro - rho*cos(a) + z*.15*exp(-l*4.); }
+  }
+  /* over the back of a couch, across the seat and down the front. x: where the back ends, y: how far round it goes, z: where the seat starts, w: where it ends */
+  if(uBend.y > .001){
+    const float r = .13, r2 = .24, a2 = 1.42; float l = hs.y - p.y, u = uBend.x - l; vec2 o = vec2(u, 0.), n = vec2(0., 1.);
+    if(u > 0.){ float f = min(u/r, uBend.y), w = u - r*f; o = vec2(r*sin(f) + cos(f)*w, -r*(1. - cos(f)) - sin(f)*w); n = vec2(sin(f), cos(f)); }
+    else if(l > uBend.z){ float v = min(l, uBend.w) - uBend.z, f = min(v/r2, a2), w = v - r2*f; o = vec2(uBend.x - uBend.z - r2*sin(f) - cos(f)*w, r2*(1. - cos(f)) + sin(f)*w); n = vec2(sin(f), cos(f));
+      if(l > uBend.w){ float g = min((l - uBend.w)/r, a2 + .06), e = f - g, k = l - uBend.w - r*g; o += vec2(r*(sin(e) - sin(f)) - cos(e)*k, r*(cos(e) - cos(f)) + sin(e)*k); n = vec2(sin(e), cos(e)); } }
+    q.yz = o + n*z;
   }
   return q;
 }
@@ -225,7 +233,7 @@ class Yarn {
     if (!this.page) { this.palA = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null); this.palB = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null); }
     this.size0 = o.shadow || 1536; [this.st, this.fb] = this.shadowMap(this.size0); this.soft = o.soft || (this.page ? 512 : 256); [this.ft, this.ffb] = this.shadowMap(this.soft);
     this.makeTile();
-    this.s = { eye:[0,0,6], target:[0,0,0], fov:34, rot:[0,0,0], pos:[0,0,0], scale:[1,1], shift:[0,0], wave:.2, roll:0, gust:0, lift:0, prog:1, mix:1, sun:[.45,.75,.65], sunCol:[1.6,1.45,1.25], sky:[.3,.33,.4], ground:[.17,.14,.12], exp:.8, rim:.5, fat:.315, deep:0, shadow:1, floor:0, floorZ:-.3, reach:3.1, bump:0, nap:1, fuzz:2, hair:.3, grow:.05, close:false, rowsIn:null, thread:null, threads:[], ball:null, blanket:true, dent:[0,0,0,1], knit:-1, gobo:[0,0,0,1], pane:0, paneC:[.5,.37,.27], tapes:null };
+    this.s = { eye:[0,0,6], target:[0,0,0], fov:34, rot:[0,0,0], pos:[0,0,0], scale:[1,1], shift:[0,0], wave:.2, roll:0, gust:0, lift:0, prog:1, mix:1, sun:[.45,.75,.65], sunCol:[1.6,1.45,1.25], sky:[.3,.33,.4], ground:[.17,.14,.12], exp:.8, rim:.5, fat:.315, deep:0, shadow:1, floor:0, floorZ:-.3, reach:3.1, bump:0, nap:1, fuzz:2, hair:.3, grow:.05, close:false, rowsIn:null, thread:null, threads:[], ball:null, blanket:true, dent:[0,0,0,1], bend:[0,0,9,9], knit:-1, gobo:[0,0,0,1], pane:0, paneC:[.5,.37,.27], tapes:null };
   }
   buf(d) { const gl = this.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; }
   program(v, f) {
@@ -322,7 +330,7 @@ class Yarn {
   /* ---- drawing ---- */
   set(p, o) { const gl = this.gl; for (const k in o) { const l = p.u[k]; if (l === undefined) continue; const v = o[k]; typeof v === 'number' ? gl.uniform1f(l, v) : v.length === 2 ? gl.uniform2fv(l, v) : v.length === 3 ? gl.uniform3fv(l, v) : v.length === 4 ? gl.uniform4fv(l, v) : v.length === 9 ? gl.uniformMatrix3fv(l, false, v) : gl.uniformMatrix4fv(l, false, v); } }
   bindAll(p) { const gl = this.gl; let i = 0; for (const [n, t] of [['uTile', this.tile], ['uPath', this.ptsTex], ['uPalA', this.palA], ['uPalB', this.palB], ['uShadow', this.st]]) { if (p.u[n] !== undefined && t) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.u[n], i); } i++; } }
-  sheetU() { const s = this.s; return { uGrow: 0, uGrid: [this.cols, this.rows], uScale: this.unit, uTime: this.t, uWave: s.wave, uRoll: s.roll, uHead: this.head(), uGust: s.gust, uFat: s.fat, uLift: s.lift, uBump: s.bump, uDent: s.dent, uKnit: s.knit }; }
+  sheetU() { const s = this.s; return { uGrow: 0, uGrid: [this.cols, this.rows], uScale: this.unit, uTime: this.t, uWave: s.wave, uRoll: s.roll, uHead: this.head(), uGust: s.gust, uFat: s.fat, uLift: s.lift, uBump: s.bump, uDent: s.dent, uKnit: s.knit, uBend: s.bend }; }
   pathU(th) { return { uRow: th.row || 0, uGrow: 0, uCount: th.n, uS0: th.s0 || 0, uDs: th.ds, uTwist: th.twist, uPly: th.ply ?? .22, uPer: th.per, uCap: th.cap ?? 0, uRef: th.ref || [0,0,1] }; }
   ballU(b) { return { uGrow: 0, uBall: b.p, uSpin: b.spin, uR: b.r, uThin: this.thin, uPly: b.ply ?? .2 }; }
   depth(lvp, model, rows, n, fine) {

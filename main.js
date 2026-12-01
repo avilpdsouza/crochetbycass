@@ -228,10 +228,11 @@ for (const id of ['c1', 'c2']) [...$('#' + id).children].forEach((l, i) => { l.s
 radio($('#sizes'), 'size', SIZES, 1, (v, i, inp) => `<label>${inp}${v[0]}<small>$${v[1]}</small></label>`);
 let dScale = [1, 1], spin = 0, tilt = 0, vSpin = 0, drag = null, kn = 1, knFrom = null, knCol = THREAD, rowsNow = null, rowsOld = null, tapeTo = 0, tapeOn = 0, tapePic = null;
 const lin = c => c.map(v => Math.pow(v/255, 2.2)), panel = $('#panel'), dh = $('#dh'), navH = () => at0(nav).height, sheetUp = () => innerWidth <= 900 && innerHeight > innerWidth;
-const words = () => `${pick.style === 'Solid' ? pick.c1 : `${pick.style} in ${pick.c1} and ${pick.c2}`}, ${SIZES[pick.size][0].replace(/ /g, ' ')}`;
+const words = () => `${pick.style === 'Solid' ? pick.c1 : `${pick.style} in ${pick.c1}${pick.c1 === pick.c2 ? '' : ' and ' + pick.c2}`}, ${SIZES[pick.size][0].replace(/ /g, ' ')}`;
 function refresh(instant) {
   const striped = pick.style !== 'Solid';
   $('#f2').hidden = !striped; $('[data-tab=c2]').disabled = !striped; if (!striped && panel.dataset.tab === 'c2') tab('c1'); $('#o1').textContent = pick.c1; $('#o2').textContent = pick.c2; $('#price').textContent = '$' + SIZES[pick.size][1]; $('#line').textContent = words();
+  panel.dispatchEvent(new Event('design'));
   const rows = pattern(R, pick.style, C[pick.c1], C[pick.c2]);
   if (instant === true || !rowsNow) { rowsNow = rowsOld = rows; kn = 1; return; }
   if (String(rows) === String(rowsNow)) return; const f = kn < 1 ? Math.floor(kn*R) : R; rowsOld = rowsNow.map((v, i) => i < f ? v : rowsOld[i]); rowsNow = rows; kn = 0;
@@ -241,11 +242,13 @@ $('#panel').addEventListener('submit', e => e.preventDefault());
 for (const b of $$('.tabs button')) b.addEventListener('click', () => { wake(); tab(b.dataset.tab); });
 function tab(t) { panel.dataset.tab = t; for (const b of $$('.tabs button')) b.setAttribute('aria-pressed', b.dataset.tab === t); }
 const choose = (st, a, b, z) => { if (st) pick.style = st; if (a) pick.c1 = a; if (b) pick.c2 = b; if (z >= 0) pick.size = z; for (const [n, v] of [['style', STYLES.indexOf(pick.style)], ['c1', names.indexOf(pick.c1)], ['c2', names.indexOf(pick.c2)], ['size', pick.size]]) $('input[name=' + n + '][value="' + v + '"]').checked = true; knFrom = null; refresh(); };
+/* a shared link opens on that blanket */
+{ const m = (new URLSearchParams(location.search).get('b') || '').split('-'), n = v => names.find(x => x.toLowerCase() === v), st = { solid: 0, pop: 1, cabin: 2, team: 3 }[m[0]]; if (st >= 0 && n(m[1]) && n(m[2]) && /^[012]$/.test(m[3])) choose(STYLES[st], n(m[1]), n(m[2]), +m[3]); }
 refresh(true);
 let toastT; const toast = m => { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); };
 $('#order').addEventListener('click', () => { const msg = `Hi Cass! I'd like a blanket: ${words()}.`; navigator.clipboard?.writeText(msg).then(() => toast('Copied. Paste it in your message.'), () => toast(words())); });
 const view = $('#view');
-view.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = [e.clientX, e.clientY]; view.setPointerCapture(e.pointerId); });
 view.addEventListener('pointermove', e => { if (!drag) return; vSpin = (e.clientX - drag[0])*.007; spin += vSpin; tilt = clamp(tilt + (e.clientY - drag[1])*.004, -.5, .5); drag = [e.clientX, e.clientY]; });
 for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, () => drag = null);
 function sceneDesign(now, dt) {
@@ -268,6 +271,13 @@ function sceneDesign(now, dt) {
   setBg(mixv([234, 226, 215], DAY.page, .5)); dark = false;
 }
 
+/* a still of any blanket with nothing behind it, drawn into a corner of the canvas and copied out */
+function snap(rows, o, w, h) {
+  const s = k.s, keep = { ...s }, c = k.canvas, f = Math.min(1, c.width/w, c.height/h), W = Math.round(w*f), H = Math.round(h*f), out = document.createElement('canvas');
+  Object.assign(s, { eye: [0, 0, 7.4], target: [0, 0, 0], fov: 38, rot: [0, 0, 0], pos: [0, 0, 0], scale: [1, 1], shift: [0, 0], wave: .16, roll: 0, gust: 0, lift: .12, prog: 1, mix: 1, knit: -1, sun: [-.5, .7, .62], sunCol: [1.6, 1.46, 1.28], sky: [.31, .33, .39], ground: [.18, .15, .13], exp: .8, fat: .287, deep: 1, fuzz: 3, hair: .12, grow: .036, nap: .75, bump: 0, close: false, rowsIn: null, floor: 0, pane: 0, gobo: [0, 0, 0, 1], dent: [0, 0, 0, 1], bend: [0, 0, 9, 9], thread: null, threads: [], ball: null, front: false, tapes: null, blanket: true, reach: 3.2, focus: null, shadow: 1 }, o);
+  k.pair(rows, rows); k.W = W; k.H = H; k.draw(3.2); out.width = W; out.height = H; out.getContext('2d').drawImage(c, 0, c.height - H, W, H, 0, 0, W, H); Object.assign(s, keep); k.W = 0; wake(); return out;
+}
+
 /* a printed tape, 72 inches of it */
 function tapeArt() { const c = document.createElement('canvas'), L = phone ? 2048 : 4096, h = L/64, x = (c.width = L, c.height = h, c.getContext('2d')), u = L/72, f = h/64; x.fillStyle = '#F2D272'; x.fillRect(0, 0, L, h); x.fillStyle = '#272724'; for (let i = 0; i < 576; i++) x.fillRect(i*u/8, 0, (i % 8 ? 1 : 1.7)*f, (i % 8 === 0 ? 27 : i % 4 === 0 ? 19 : i % 2 === 0 ? 13 : 8)*f); x.font = '700 ' + 27*f + 'px Quicksand,sans-serif'; x.textAlign = 'center'; for (let i = 1; i < 72; i++) { x.fillStyle = i % 12 ? '#272724' : '#A41017'; x.fillText(i, i*u - 15*f, 55*f); } x.fillStyle = '#C9C4BA'; x.fillRect(0, 0, 9*f, h); return c; }
 const tapeD = new Float32Array(2*42*2*8);
@@ -276,7 +286,7 @@ function tape(z) { const s = k.s, m = k.model(), [w, h] = z[0].split(' x ').map(
 /* ---------- the thread down the page ---------- */
 const tc = $('#thread'), tw = $('#yarn');
 let y = null, path = null, sNow = -1, sWas = -1, vel = 0, spinP = ID, lastKey = '';
-const lane = { r: 0, rb: 0 }, FIG = '10 886 21 867 30 845 40 824 51 802 63 780 78 758 93 736 109 715 126 693 144 671 161 649 177 627 192 605 207 584 220 562 231 540 241 518 249 496 258 475 268 453 284 435|231 642 246 620 257 598 265 576 273 555 280 533 288 511 289 488 289 466 288 445 285 424 283 402 283 380 286 358 291 336 297 315 305 293 316 271 328 249 343 227 363 206 384 187 397 181|290 501 312 491 334 478 356 471|348 726 335 706 329 685 324 663 321 641 316 619 311 597 308 575 307 554 313 532 324 510 345 492 367 491 389 497 411 510 433 528 443 550 444 570 434 589 416 600 395 600 373 605 351 616 329 630 321 633|344 517 364 515 385 521 407 532 429 544 441 547|332 553 351 545 373 543 395 549 416 558 438 567 444 568|348 588 368 575 390 574 412 577 435 583|366 611 363 635 358 660 355 685 352 711 349 736 352 762 355 787 359 813 365 838 370 864 374 883|387 329 387 311 384 289 383 267 386 245 391 224 396 201 399 179 408 157 415 135 423 114 434 92 445 70 460 48 479 28 501 16 523 10 545 8 566 10 588 12 610 13 632 14 654 24 675 41 693 62 706 84 716 105 723 127 728 149 730 171 729 193 729 215 733 236 737 259|392 212 370 228 360 250 358 272 364 294 373 315 389 334 399 355 408 378|504 331 492 308 481 286 474 265 482 243 499 221 510 199 517 177 521 155 525 134 531 112 550 101 572 105 594 101 615 116 627 138 634 160 637 182 640 204 647 225 659 247 665 259|516 228 522 228 527 230 533 233 536 235|610 232 616 230 623 229 629 229 633 230|573 230 571 236 571 243 572 249 573 255 575 262 576 268 576 275 575 278|542 300 548 307 558 306|532 186 539 189 546 194|602 192 610 189 619 190|358 486 358 464 365 442 377 420 394 398 410 378 431 367 453 355 475 345 496 337 516 331 538 324 560 313 582 301 604 289 625 278 647 269 668 259 690 257 712 257 734 259 756 271 776 291 785 313 788 335 791 356 794 378 798 400 802 422 809 444 816 465 824 487 831 509 834 531 835 553 834 575 834 596 835 618 837 640 842 662 850 684 858 705 865 727 871 749 874 771 874 793 869 805|827 754 842 774 857 795 871 814 879 835 888 857 898 879 906 888'.split('|').map(a => a.split(' ').map(v => v/2)), FW = 457.8, FH = 447.6; let figNow = 0, ballAt = null;
+const lane = { r: 0, rb: 0 };
 const unit = (x, v) => { const l = Math.hypot(x, v) || 1; return [x/l, v/l]; };
 /* a pen that draws in long easy curves, curls and rings */
 function pen(x, v) {
@@ -289,9 +299,9 @@ function pen(x, v) {
 function route() {
   const W = root.clientWidth, vh = bg.clientHeight, small = W < 760, box = e => { const el = $(e), w = el.offsetWidth, h = el.offsetHeight; let l = 0, t = 0; for (let n = el; n; n = n.offsetParent) { l += n.offsetLeft; t += n.offsetTop; } return { l, t, w, h, r: l + w, b: t + h, cx: l + w/2, cy: t + h/2 }; };
   lane.rb = laneR(); lane.r = lane.rb*.15;
-  const G = box('.gallery'), gt = box('.gallery .top'), gh = box('.gallery h2'), gc = box('.ctrl'), rl = box('.rail'), wd = box('.words'), bb = box('.big'), ex = box('.expand'), de = box('.design'), fr = box('.friends'), ft = box('.friends .top'), fh = box('.friends h2'), be = box('.bento'), ig = box('.insta'), it = box('.insta .top'), ih = box('.insta h2'), il = box('.insta .top .text'), st = box('.strip'), la = box('.last'), ba = box('.last .fig');
+  const G = box('.gallery'), gt = box('.gallery .top'), gh = box('.gallery h2'), gc = box('.ctrl'), rl = box('.rail'), wd = box('.words'), bb = box('.big'), ex = box('.expand'), de = box('.design'), fr = box('.friends'), ft = box('.friends .top'), fh = box('.friends h2'), be = box('.bento'), ig = box('.insta'), it = box('.insta .top'), ih = box('.insta h2'), il = box('.insta .top .text'), st = box('.strip'), la = box('.last'), ba = box('.last .badge');
   const textEnd = q => { const r = document.createRange(); r.selectNodeContents($(q)); let m = 0; for (const b of r.getClientRects()) m = Math.max(m, b.right); return m; };
-  const X = f => f*W, edge = small ? X(.03) : X(.042), x0 = X(laneX(W, vh)), between = (a, b, f) => b.l - a.r > 120 && b.t < a.b ? (a.r + b.l)/2 : X(f), gap = be.b + (it.t - be.b)*(W < 1100 ? .34 : .46), cw = small ? 22 : W < 1100 ? 28 : 42;
+  const hl = $('.homes') && box('.homes .line'), hs = hl && box('.homes'); const X = f => f*W, edge = small ? X(.03) : X(.042), x0 = X(laneX(W, vh)), between = (a, b, f) => b.l - a.r > 120 && b.t < a.b ? (a.r + b.l)/2 : X(f), gap = be.b + (it.t - be.b)*(W < 1100 ? .34 : .46), cw = small ? 22 : W < 1100 ? 28 : 42;
   // hangs down the end of the film, over the edge, past the heading and behind the blankets
   const d = pen(x0, G.t - vh*1.35).to(x0, G.t + 10, 0, 1, .33).to(x0 - X(.012), G.t + (gt.t - G.t)*.34, -.25, 1);
   if (small) { const clear = gh.w ? Math.min(W - lane.r - 3, Math.max(X(.86), textEnd('.gallery h2') + lane.r*2.4)) : X(.86); d.to(clear, gh.cy, 0, 1).to(X(.8), rl.t + 60, -.5, 1); } else d.to(X(.73), G.t + (gt.t - G.t)*.6, -1, .1).curl(cw, -1).to(between(gh, gc, .64), gt.cy, -.12, 1);
@@ -303,13 +313,13 @@ function route() {
   // beside the blanket you design
   if (small) { const pt = sheetUp() && box('.panel').t > de.t + 60 ? box('.panel').t : de.t + de.h*.5; d.to(lane.r + 4, de.t + (pt - de.t)*.5, 0, 1).to(lane.r + 4, pt + 30, 0, 1).to(X(.5), pt + (de.b - pt)*.55, 1, .15).to(X(.965), fr.t + 30, 0, 1); } else d.to(edge + 8, de.t + de.h*.4, .05, 1).to(edge - 4, de.b - 60, -.05, 1).to(edge, fr.t + 30, .1, 1);
   // friends: over the heading, down the far side, back beneath
-  if (small) d.to(X(.6), ft.t - (ft.t - fr.t)*.4, -1, .2).to(lane.r + 2, ft.t, 0, 1).to(lane.r + 2, be.b - 20, 0, 1).to(X(.4), ig.t + (it.t - ig.t)*.34, 1, .1).to(W - lane.r - 3, it.t - 8, 0, 1).to(X(.94), st.t - 10, -.4, 1);
-  else d.to(X(.07), ft.t - (ft.t - fr.t)*.46, 1, .12).to(Math.max(X(.46), Math.min(fh.r + 16, X(.62))), ft.t - (ft.t - fr.t)*.5, 1, 0).curl(cw + 4, 1, 1.35).to(X(.965), ft.cy, .05, 1).to(X(.972), be.cy, 0, 1).to(X(.93), gap - (it.t - be.b)*.1, -1, .3).to(X(.76), gap, -1, 0).curl(cw, -1, 1.35).to(between(ih, il, .7), it.cy, -.12, 1);
+  if (small) d.to(X(.6), ft.t - (ft.t - fr.t)*.4, -1, .2).to(lane.r + 2, ft.t, 0, 1).to(lane.r + 2, be.b - 20, 0, 1), (hl ? d.to(lane.r + 2, hl.t - 46, 0, 1).to(X(.5), hl.t + 30, 1, .02, .5, .42).to(W - lane.r - 3, hl.t + 80, .1, 1, .36, .3).to(W - lane.r - 3, hs.b - 10, 0, 1) : d.to(X(.4), ig.t + (it.t - ig.t)*.34, 1, .1)), d.to(W - lane.r - 3, it.t - 8, 0, 1).to(X(.94), st.t - 10, -.4, 1);
+  else d.to(X(.07), ft.t - (ft.t - fr.t)*.46, 1, .12).to(Math.max(X(.46), Math.min(fh.r + 16, X(.62))), ft.t - (ft.t - fr.t)*.5, 1, 0).curl(cw + 4, 1, 1.35).to(X(.965), ft.cy, .05, 1).to(X(.972), be.cy, 0, 1); if (small) ; else if (hl) d.to(X(.972), hl.t - 60, 0, 1).to(X(.78), hl.t + 22, -1, .06, .5, .3).to(X(.5), hl.t + 34, -1, 0).to(X(.2), hl.t + 22, -1, -.06).to(X(.04), hl.t + 120, 0, 1, .4, .4).to(X(.04), hs.b - 30, 0, 1).to(X(.3), hs.b + (it.t - hs.b)*.4, 1, .1).curl(cw, -1, 1.35).to(between(ih, il, .7), it.cy, .2, 1); else d.to(X(.93), gap - (it.t - be.b)*.1, -1, .3).to(X(.76), gap, -1, 0).curl(cw, -1, 1.35).to(between(ih, il, .7), it.cy, -.12, 1);
   // behind the pictures, and round her logo
-  const k1 = ba.w/FW, fx = v => ba.l + v*k1, fy = v => ba.t + v*k1; d.to(X(small ? .4 : .5), st.cy, -.5, 1).to(X(.28), st.b + (la.t - st.b)*.5, -.7, 1).to(Math.max(16, Math.min(X(.1), fx(0) - 40)), fy(150), -.1, 1).to(Math.max(14, fx(5) - (small ? 14 : 44)), fy(443) + (small ? 12 : 11), .9, .3, .5, .5).to(fx(5), fy(443.2), .5, -1, .75, .75);
+  const rr = ba.w/2 + lane.r*2.1, far = Math.min(W - lane.r - 6, ba.cx + rr + Math.min(X(small ? .13 : .16), 250)); d.to(X(small ? .4 : .5), st.cy, -.5, 1).to(X(small ? .42 : .52), st.b + (la.t - st.b)*.55, 1, .5).to(far, la.t + (ba.t - la.t)*.42, -.05, 1, .5, .4).to(ba.cx + rr, ba.cy - rr*.02, 0, 1, .5, .42).ring(ba.cx, ba.cy, rr, rr, 0, 1).ring(ba.cx, ba.cy, rr, rr + lane.r*.5, 0, .055);
   // even spacing
   const P = d.P, ds = phone ? 2.4 : 3, Q = [P[0]]; let acc = 0; for (let i = 1; i < P.length; i++) { const a = P[i-1], b = P[i], L = Math.hypot(b[0]-a[0], b[1]-a[1]); let e = ds - acc; while (e <= L) { Q.push([a[0] + (b[0]-a[0])*e/L, a[1] + (b[1]-a[1])*e/L]); e += ds; } acc = L - (e - ds); }
-  const n = Q.length, rad = lane.r, o = { n, ds, len: (n-1)*ds, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n).fill(rad*.92), top: new Float32Array(n), low: new Float32Array(n), W };
+  const n = Q.length, rad = lane.r, o = { n, ds, len: (n-1)*ds, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n).fill(rad*.92), top: new Float32Array(n), low: new Float32Array(n), W, ring: rr*Math.PI*2.5 };
   // never quite straight: a slow wander, kept out of the first few steps so it meets the thread above
   for (let i = 0; i < n; i++) { const a = Q[Math.max(0, i-2)], b = Q[Math.min(n-1, i+2)], e = unit(b[0]-a[0], b[1]-a[1]), s = i*ds, w = (Math.sin(s*.0113)*3.4 + Math.sin(s*.0277 + 1.7)*1.7)*(small ? .6 : 1)*clamp(s/260)*clamp((n-1-i)*ds/300); o.x[i] = Q[i][0] - e[1]*w; o.y[i] = Q[i][1] + e[0]*w; }
   // where it crosses itself, the later part goes over the top
@@ -317,8 +327,6 @@ function route() {
   for (let i = 0; i < n; i += 3) { const gx = Math.floor(o.x[i]/cell), gy = Math.floor(o.y[i]/cell); let z = o.z[i]; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const l = grid.get(key(gx+u, gy+v)); if (l) for (const j of l) if (i - j > 46) { const d2 = (o.x[i]-o.x[j])**2 + (o.y[i]-o.y[j])**2; if (d2 < rad*rad*9) z = Math.max(z, rad*.92 + rad*2.15*Math.exp(-d2/(rad*rad*4.4))); } } for (let j = i; j < Math.min(n, i + 3); j++) o.z[j] = z; const kk = key(gx, gy); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(i); }
   for (let t = 0; t < 12; t++) for (let i = 1; i < n-1; i++) o.z[i] = (o.z[i-1] + 2*o.z[i] + o.z[i+1])/4;
   let m = -1e9; for (let i = 0; i < n; i++) { m = Math.max(m, o.y[i]); o.top[i] = m; } m = 1e9; for (let i = n-1; i >= 0; i--) { m = Math.min(m, o.y[i]); o.low[i] = m; }
-  // her logo, stroke by stroke, in one run of points. Between strokes the line has no width
-  const fp = [], step = phone ? 2.8 : 3.4; FIG.forEach((a, j) => { const P = []; for (let i = 0; i < a.length; i += 2) P.push([fx(a[i]), fy(a[i + 1])]); let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i-1][0], P[i][1] - P[i-1][1]); const c = curve(P, Math.max(7, Math.round(len/Math.max(step, 2300*k1/760)))), r = (j > 10 && j < 17 ? .34 : j > 3 && j < 7 ? .62 : 1)*Math.min(lane.r, ba.w*.0135); if (j) for (let i = 0; i < 5; i++) fp.push([...c.Q[0], r, 0]); for (const p of c.Q) fp.push([p[0], p[1], r + j*.03, r]); for (let i = 0; i < 5; i++) fp.push([...c.Q[c.Q.length - 1], r, 0]); }); o.fig = fp.slice(0, 1020); o.figR = Math.min(lane.r, ba.w*.0135);
   path = o; lastKey = '';
 }
 /* last index whose value is not past v, in a list that only rises */
@@ -331,13 +339,12 @@ function pageThread(now, dt) {
   if (!path || path.W !== root.clientWidth) route();
   if (tc.style.display === 'none') tc.style.display = '';
   // how far it has run: the ball keeps just below the middle of the screen, and is home by the end of the page
-  const max = deep() - vh, rho = lerp(1.14, .62, ease(span(sc - begin, 0, vh*.62))); let goal = Math.max(0, find(path.top, sc + vh*rho))*path.ds; goal = lerp(goal, path.len, ease(span(sc, max - vh*.56, max - vh*.32)));
+  const max = deep() - vh, rho = lerp(1.14, .62, ease(span(sc - begin, 0, vh*.62))); let goal = Math.max(0, find(path.top, sc + vh*rho))*path.ds; goal = lerp(goal, path.len, ease(span(sc, max - vh*.46, max - 8)));
   if (sNow < 0) sNow = sWas = Math.max(goal - vh*2.2, Math.min(goal, vh*1.6));
   if (Math.abs(goal - sNow) > vh*2.2) sNow = goal - Math.sign(goal - sNow)*vh*2.2;
   sNow = lerp(sNow, goal, 1 - Math.exp(-dt*6.5)); if (Math.abs(goal - sNow) < .4) sNow = goal;
   vel = lerp(vel, clamp((sNow - sWas)/Math.max(dt, .004)*.011, -13, 13), 1 - Math.exp(-dt*7)); if (Math.abs(vel) < .02) vel = 0;
-  const fg = path.len - sNow < 3 ? span(sc, max - vh*.33, max - 6) : 0; figNow = lerp(figNow, fg, 1 - Math.exp(-dt*(fg > figNow ? 2.4 : 7))); if (Math.abs(figNow - fg) < .0015) figNow = fg;
-  const pad = 70, H = bg.clientHeight + pad*2, top = Math.round(clamp(sc - pad, 0, Math.max(0, tw.clientHeight - H))), key = [top, sNow.toFixed(1), vel.toFixed(2), figNow.toFixed(4), ballAt && ballAt.map(v => v.toFixed(1)), innerWidth, vh].join();
+  const pad = 70, H = bg.clientHeight + pad*2, top = Math.round(clamp(sc - pad, 0, Math.max(0, tw.clientHeight - H))), key = [top, sNow.toFixed(1), vel.toFixed(2), innerWidth, vh].join();
   if (key === lastKey) { sWas = sNow; return; } lastKey = key;
   paint(now, top, H, ease(span(sc - begin, -vh*.12, vh*.02)));
 }
@@ -349,13 +356,11 @@ function paint(now, top, H, shade) {
   let a = Math.max(0, Math.min(find(path.top, top - 220), Math.floor(iT) - 4)), step = 1; while ((iT - a)/step > 1008) step++;
   const n = Math.max(2, Math.floor((iT - a)/step) + 1), first = iT - (n - 1)*step;
   if (on) { for (let c = 0; c < n; c++) { const i = first + c*step, d = (iT - i)*path.ds, w = vel*Math.sin(d*.021 - now*.011)*Math.exp(-d/170)*clamp((d - 30)/70), x = get(i, path.x), v = get(i, path.y), e = unit(get(i + 2, path.x) - x + 1e-5, get(i + 2, path.y) - v); pts[c*4] = x - e[1]*w; pts[c*4+1] = -(v + e[0]*w - top); pts[c*4+2] = get(i, path.z); pts[c*4+3] = lane.r; } y.points(pts, n); }
-  let bx = get(iT, path.x), by = get(iT, path.y); const R0 = lane.rb*lerp(1, .66, clamp(sNow/path.len)), gx = bx - get(sWas/path.ds, path.x), gy = by - get(sWas/path.ds, path.y), gd = Math.hypot(gx, gy); if (gd > .05 && gd < 500) spinP = turn(spinP, [gy, gx, 0], gd/R0); sWas = sNow;
-  const F = path.fig, fn = figNow > .001 ? Math.max(3, Math.round(figNow*(F.length - 1)) + 1) : 0; if (fn) { for (let i = 0; i < fn; i++) { const p = F[i]; pts[i*4] = p[0]; pts[i*4+1] = -(p[1] - top); pts[i*4+2] = p[2]; pts[i*4+3] = p[3]; } y.points(pts, fn, 1); const e = F[fn - 1], w = ballAt || [bx, by]; ballAt = [lerp(w[0], e[0], .3), lerp(w[1], e[1], .3)]; spinP = turn(spinP, [ballAt[1] - w[1], ballAt[0] - w[0], 0], Math.hypot(ballAt[0] - w[0], ballAt[1] - w[1])/R0); [bx, by] = ballAt; } else ballAt = null;
-  const bR = fn ? lerp(R0, Math.min(R0, path.figR*3.4), span(figNow, 0, .08)) : R0;
+  // the ball is used up on the ring round her logo
+  const bx = get(iT, path.x), by = get(iT, path.y), left = clamp((path.len - sNow)/path.ring), done = path.len - sNow < 1.5, R0 = Math.max(lane.r*1.02, lane.rb*lerp(1, .66, clamp(sNow/path.len))*Math.pow(left, .42)), gx = bx - get(sWas/path.ds, path.x), gy = by - get(sWas/path.ds, path.y), gd = Math.hypot(gx, gy); if (gd > .05 && gd < 500) spinP = turn(spinP, [gy, gx, 0], gd/R0); sWas = sNow;
   Object.assign(y.s, { blanket: false, vp: M.mul(M.ortho(W/2, H/2, -600, 600), new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -W/2,H/2,0,1])), eye: [W/2, -H/2, 60000], sun: [.42,.56,.8], sunCol: [1.42,1.25,1.08], sky: [.3,.31,.36], ground: [.17,.14,.12], exp: .86, rim: .55, fuzz: 3, shadow: 1, focus: [W/2, -H/2, 0], reach: [W/2 + 130, H/2 + 170], wide: lane.r*3.6 + 16, pageShadow: .4*shade, blur: .0105,
-    thread: on ? { n, ds: path.ds*step, s0: first*path.ds, per: 1/(6.2832*lane.r), twist: .33/lane.r, ply: .34, cap: 0, col: THREAD, bias: 1.1, bump: .22, nap: 1.5, grow: .22, hair: .14 } : null,
-    threads: fn ? [yarn({ row: 1, n: fn, ds: phone ? 2.8 : 3.4, cap: 1, bias: 1, bump: .18, hair: .16 }, path.figR)] : [],
-    ball: on ? { p: [bx, -(by - top), bR*.9 + lane.r*.5], spin: spinP, r: bR, col: THREAD, bias: 1.3, nap: 1.4, ply: .3, grow: .2, hair: .14 } : null });
+    thread: on ? { n, ds: path.ds*step, s0: first*path.ds, per: 1/(6.2832*lane.r), twist: .33/lane.r, ply: .34, cap: done ? 1 : 0, col: THREAD, bias: 1.1, bump: .22, nap: 1.5, grow: .22, hair: .14 } : null,
+    ball: on && !done ? { p: [bx, -(by - top), R0*.9 + lane.r*.5], spin: spinP, r: R0, col: THREAD, bias: 1.3, nap: 1.4, ply: .3, grow: .2, hair: .14 } : null });
   y.draw(0);
 }
 let alive = performance.now(), tick = 0, rested = 0; const wake = () => { alive = performance.now(); };
@@ -481,6 +486,9 @@ function progress() {
   if (hovered < 0) { if (vis(lad)) { const b = at0(pic); face(Math.min(3, Math.floor(span(-b.top, -innerHeight*.45, b.height*.3)*4))); } }
 }
 rows.addEventListener('pointerdown', e => { rows.setPointerCapture(e.pointerId); const to = v => scrollTo({ top: v.clientY/innerHeight*(root.scrollHeight - innerHeight), behavior: 'instant' }), mv = v => to(v); to(e); rows.addEventListener('pointermove', mv); rows.addEventListener('pointerup', () => rows.removeEventListener('pointermove', mv), { once: true }); });
+/* everything that can wait, once the opening has settled */
+{ const go = () => idle(() => { const v = (document.currentScript || $('script[src*="main.js"]')).src.split('?')[1] || '', l = document.createElement('link'), s = document.createElement('script'); l.rel = 'stylesheet'; l.href = 'more.css?' + v; l.onload = () => { s.src = 'more.js?' + v; document.body.append(s); }; document.head.append(l); }); let n = 0; const wait = () => !k || landed || sp > .06 || ++n > 30 ? setTimeout(go, k ? 500 : 60) : setTimeout(wait, 200); if (document.readyState === 'complete') wait(); else addEventListener('load', wait); }
+window.Cass = { $, $$, clamp, lerp, ease, span, RM, phone, pick, words, SIZES, STYLES, C, BLACK, names, pattern, R, choose, wake, toast, snap, sheetUp, tab, card, root, design, get k() { return k; }, get showing() { return showing; } };
 /* what has focus is never left under the header, or off the side of the pictures */
 document.addEventListener('focusin', e => { const t = e.target.closest?.('label') || e.target; if (nav.contains(t) || one.contains(t) || !t.matches?.(':focus-visible, :has(:focus-visible)')) return; const b = t.getBoundingClientRect(), n = nav.offsetHeight + 14; if (b.top < n && b.height < innerHeight*.7) scrollBy({ top: b.top - n, behavior: 'instant' }); const w = t.closest('.run'); if (w) { w.style.setProperty('--x', -Math.max(0, Math.min(w.scrollWidth - innerWidth, t.offsetLeft - 24)) + 'px'); } });
 })();
