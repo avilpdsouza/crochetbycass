@@ -120,7 +120,7 @@ function sceneFilm(now, dt) {
   k.t = now/1000; s.rot = [f.rot[0] + my*.07*(1 - c*.8), f.rot[1] + mx*.16*(1 - c*.8), f.rot[2]];
   const tip = k.tip(Math.min(k.head(), P1*k.cols*R)), follow = ease(span(q, .09, .2))*(1 - ease(span(q, .405, .49))), ox = (tip.p[0]*.88 + (tall ? .13 : 0))*follow;
   Object.assign(s, { eye: [f.eye[0] + ox, f.eye[1], f.eye[2]], target: [f.tgt[0] + ox, f.tgt[1], f.tgt[2]], fov: fitFov(f.fov, f.fit), reach: lerp(3.1, 1.3, c), focus: [(f.tgt[0] + ox)*c, f.tgt[1]*c, 0] });
-  const down = (1 - span(q, .06, .2))*(clamp(tall ? ctaEnd()/H - .655 : (ctaEnd() + 28)/H - .563, 0, .25)*2 + (tall ? .25 : 0));
+  const down = (1 - span(q, .06, .2))*(clamp(tall ? ctaEnd()/H - (H < 720 ? .61 : .65) : (ctaEnd() + 28)/H - .563, 0, .25)*2 + (tall ? .25 : 0));
   s.shift = !tall ? [f.shift[0], f.shift[1] - down] : q < .41 ? [0, -down] : [0, .34*f.shift[0]/.42];
   thread(q, dt, tip, W, H, tall, c);
   // backdrop and words
