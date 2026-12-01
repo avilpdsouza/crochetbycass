@@ -126,7 +126,7 @@ function sceneFilm(now, dt) {
   // backdrop and words
   const dim = ease(span(q, .1, .185))*(1 - ease(span(q, .405, .47))); let col = mixv(LINEN, NIGHT, dim);
   if (q > .5) { const w = span(q, .5, .56), here = mixv(SHOW[n][2], SHOW[n + 1][2], m); col = mixv(mixv(LINEN, here, w), [226,218,207], span(q, .82, .87)); }
-  setBg(col); dark = dim > .5;
+  setBg(col); dark = dim > .5; if (q > .42) fetchRail();
   const name = SHOW[m > .5 ? n + 1 : n][0]; if (name !== lastName) cname.textContent = lastName = name;
   { const o = clamp(Math.abs(m - .5)*5); cname.style.opacity = o; cname.style.transform = `translateY(${(m > .5 ? 1 : -1)*(1 - o)*18}px)`; }
   let [a, b] = [1, span(q, .016, .082)]; beat(beats[0], 1 - b, -b*innerHeight*.2, b*9);
@@ -248,7 +248,7 @@ function route() {
   for (let i = 0; i < n; i++) { const a = Q[Math.max(0, i-2)], b = Q[Math.min(n-1, i+2)], e = unit(b[0]-a[0], b[1]-a[1]), s = i*ds, w = (Math.sin(s*.0113)*3.4 + Math.sin(s*.0277 + 1.7)*1.7)*(small ? .6 : 1)*clamp(s/260)*clamp((n-1-i)*ds/300); o.x[i] = Q[i][0] - e[1]*w; o.y[i] = Q[i][1] + e[0]*w; }
   // where it crosses itself, the later part goes over the top
   const cell = rad*4, grid = new Map(), key = (a, b) => a*100003 + b;
-  for (let i = 0; i < n; i++) { const gx = Math.floor(o.x[i]/cell), gy = Math.floor(o.y[i]/cell); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const l = grid.get(key(gx+u, gy+v)); if (l) for (const j of l) if (i - j > 46) { const d2 = (o.x[i]-o.x[j])**2 + (o.y[i]-o.y[j])**2; if (d2 < rad*rad*9) o.z[i] = Math.max(o.z[i], rad*.92 + rad*2.15*Math.exp(-d2/(rad*rad*4.4))); } } if (i % 2 === 0) { const kk = key(gx, gy); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(i); } }
+  for (let i = 0; i < n; i += 3) { const gx = Math.floor(o.x[i]/cell), gy = Math.floor(o.y[i]/cell); let z = o.z[i]; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const l = grid.get(key(gx+u, gy+v)); if (l) for (const j of l) if (i - j > 46) { const d2 = (o.x[i]-o.x[j])**2 + (o.y[i]-o.y[j])**2; if (d2 < rad*rad*9) z = Math.max(z, rad*.92 + rad*2.15*Math.exp(-d2/(rad*rad*4.4))); } } for (let j = i; j < Math.min(n, i + 3); j++) o.z[j] = z; const kk = key(gx, gy); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(i); }
   for (let t = 0; t < 12; t++) for (let i = 1; i < n-1; i++) o.z[i] = (o.z[i-1] + 2*o.z[i] + o.z[i+1])/4;
   let m = -1e9; for (let i = 0; i < n; i++) { m = Math.max(m, o.y[i]); o.top[i] = m; } m = 1e9; for (let i = n-1; i >= 0; i--) { m = Math.min(m, o.y[i]); o.low[i] = m; }
   path = o; lastKey = '';
@@ -256,11 +256,10 @@ function route() {
 /* last index whose value is not past v, in a list that only rises */
 const find = (a, v) => { let lo = 0, hi = a.length - 1; if (a[0] > v) return -1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m] <= v) lo = m; else hi = m - 1; } return lo; };
 const make = () => { if (y === null) try { y = new Yarn(tc, { page: true, threadSeg: phone ? 520 : 1000, shadow: phone ? 1024 : 1536, ballSeg: phone ? 36 : 52 }); tc.addEventListener('webglcontextlost', () => { y = false; tc.style.display = 'none'; }); } catch (e) { y = false; } return y; };
-if (k) setTimeout(() => (window.requestIdleCallback || setTimeout)(make, { timeout: 2500 }), 4200);
 function pageThread(now, dt) {
   const vh = innerHeight, sc = scrollY, begin = film.offsetTop + film.offsetHeight - vh;
   if (sc < begin - vh || (sp < HAND && sc < begin + vh*.4)) { if (tc.style.display !== 'none') tc.style.display = 'none'; sNow = sWas = -1; return; }
-  if (!y && !make()) return;
+  if (!make()) return; if (!y.ok) { try { if (!y.ready()) return; } catch (e) { y = false; return; } }
   if (!path || path.W !== root.clientWidth) route();
   if (tc.style.display === 'none') tc.style.display = '';
   // how far it has run: the ball keeps just below the middle of the screen, and is home by the end of the page
@@ -271,6 +270,10 @@ function pageThread(now, dt) {
   vel = lerp(vel, clamp((sNow - sWas)/Math.max(dt, .004)*.011, -13, 13), 1 - Math.exp(-dt*7)); if (Math.abs(vel) < .02) vel = 0;
   const pad = 70, H = bg.clientHeight + pad*2, top = Math.round(clamp(sc - pad, 0, Math.max(0, tw.clientHeight - H))), key = [top, sNow.toFixed(1), vel.toFixed(2), innerWidth, vh].join();
   if (key === lastKey) { sWas = sNow; return; } lastKey = key;
+  paint(now, top, H, ease(span(sc - begin, -vh*.12, vh*.02)));
+}
+/* the thread as it is once sNow of it has run out, for a window whose top edge is at top */
+function paint(now, top, H, shade) {
   const W = path.W; tc.style.height = H + 'px'; tc.style.transform = `translate3d(0,${top}px,0)`; y.size(W, H, Math.min(own, phone ? 2 : 1.5));
   const iT = sNow/path.ds, on = iT > 2, get = (i, arr) => { const f = clamp(i, 0, path.n - 1.001), j = Math.floor(f); return lerp(arr[j], arr[j+1], f - j); };
   // only what is on screen: back from the ball to the last point that could still be in view
@@ -278,12 +281,13 @@ function pageThread(now, dt) {
   const n = Math.max(2, Math.floor((iT - a)/step) + 1), first = iT - (n - 1)*step;
   if (on) { for (let c = 0; c < n; c++) { const i = first + c*step, d = (iT - i)*path.ds, w = vel*Math.sin(d*.021 - now*.011)*Math.exp(-d/170)*clamp((d - 30)/70), x = get(i, path.x), v = get(i, path.y), e = unit(get(i + 2, path.x) - x + 1e-5, get(i + 2, path.y) - v); pts[c*4] = x - e[1]*w; pts[c*4+1] = -(v + e[0]*w - top); pts[c*4+2] = get(i, path.z); pts[c*4+3] = lane.r; } y.points(pts, n); }
   const bx = get(iT, path.x), by = get(iT, path.y), R0 = lane.rb*lerp(1, .66, clamp(sNow/path.len)), gx = bx - get(sWas/path.ds, path.x), gy = by - get(sWas/path.ds, path.y), gd = Math.hypot(gx, gy); if (gd > .05 && gd < 500) spinP = turn(spinP, [gy, gx, 0], gd/R0); sWas = sNow;
-  Object.assign(y.s, { blanket: false, vp: M.mul(M.ortho(W/2, H/2, -600, 600), new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -W/2,H/2,0,1])), eye: [W/2, -H/2, 60000], sun: [.42,.56,.8], sunCol: [1.42,1.25,1.08], sky: [.3,.31,.36], ground: [.17,.14,.12], exp: .86, rim: .55, fuzz: 3, shadow: 1, focus: [W/2, -H/2, 0], reach: [W/2 + 130, H/2 + 170], wide: lane.r*3.6 + 16, pageShadow: .4*ease(span(sc - begin, -vh*.12, vh*.02)), blur: .0105,
+  Object.assign(y.s, { blanket: false, vp: M.mul(M.ortho(W/2, H/2, -600, 600), new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -W/2,H/2,0,1])), eye: [W/2, -H/2, 60000], sun: [.42,.56,.8], sunCol: [1.42,1.25,1.08], sky: [.3,.31,.36], ground: [.17,.14,.12], exp: .86, rim: .55, fuzz: 3, shadow: 1, focus: [W/2, -H/2, 0], reach: [W/2 + 130, H/2 + 170], wide: lane.r*3.6 + 16, pageShadow: .4*shade, blur: .0105,
     thread: on ? { n, ds: path.ds*step, s0: first*path.ds, per: 1/(6.2832*lane.r), twist: .33/lane.r, ply: .34, cap: 0, col: THREAD, bias: 1.1, bump: .22, nap: 1.5, grow: .22, hair: .14 } : null,
     ball: on ? { p: [bx, -(by - top), R0*.9 + lane.r*.5], spin: spinP, r: R0, col: THREAD, bias: 1.3, nap: 1.4, ply: .3, grow: .2, hair: .14 } : null });
   y.draw(0);
 }
-let rt, shape = ''; const again = () => { clearTimeout(rt); rt = setTimeout(() => { dock = null; ctaY = 0; measure(); const now = [root.clientWidth, root.scrollHeight, bg.clientHeight].join(); if (now !== shape) { shape = now; path = null; lastKey = ''; } }, 160); };
+const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 900 }) : setTimeout(f, 80);
+let rt, shape = ''; const again = () => { clearTimeout(rt); rt = setTimeout(() => { dock = null; ctaY = 0; measure(); const now = [root.clientWidth, root.scrollHeight, bg.clientHeight].join(); if (now !== shape) { shape = now; path = null; lastKey = ''; idle(() => { if (y && y.ok && !path) route(); }); } }, 160); };
 addEventListener('resize', again); new ResizeObserver(again).observe($('main')); document.fonts?.ready.then(again);
 
 /* ---------- scroll-tied pieces ---------- */
@@ -319,15 +323,26 @@ function tune(ms) {
   if (slow > 14 && dpr > least) { dpr = Math.max(least, dpr*.9); slow = 0; } else if (fast > 420 && dpr < most) { dpr = Math.min(most, dpr*1.08); fast = 0; }
 }
 const SC = [[film, sceneFilm], [design, sceneDesign]];
+let on = false, asked = 0;
+/* nothing starts until the driver has both scenes ready. Then one unseen rehearsal, so no shader and no route is met for the first time mid-scroll */
+function boot(now) {
+  make(); if (!k.ready()) return false;
+  asked = asked || now; if (y && !y.ok) { let r = true; try { r = y.ready(); } catch (e) { y = false; } if (!r && now - asked < 1500) return false; }
+  sceneFilm(now, 0); for (let i = 0; i < 8; i++) pts.set([0, 0, -30 - i*.1, .01], i*4);
+  k.points(pts, 8); k.s.thread = { n: 8, ds: .1, per: 1, twist: 1, ply: .3, cap: 0, col: THREAD, bias: 0, hair: .1 }; k.size(innerWidth, canvas.clientHeight || innerHeight, dpr, most); k.draw(now/1000);
+  if (y && y.ok) { route(); sNow = sWas = path.len*.4; tc.style.display = ''; paint(now, Math.round(path.y[Math.floor(path.n*.4)] - innerHeight*.6), bg.clientHeight + 140, 1); tc.style.display = 'none'; sNow = sWas = -1; lastKey = ''; }
+  return true;
+}
 function frameLoop(now) {
   const ms = now - prev, dt = Math.min(.05, ms/1000); prev = now;
   mx = lerp(mx, tx, 1 - Math.exp(-dt*4)); my = lerp(my, ty, 1 - Math.exp(-dt*4)); vScroll = lerp(vScroll, scrollY - yWas, .3); yWas = scrollY;
   let scene = null;
+  if (k && !on) { t0 = now; try { on = boot(now); } catch (e) { off(e); } }
   if (k && !document.hidden) {
     const hit = SC.find(([el]) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
     canvas.classList.toggle('show', !!hit);
-    if (hit) { scene = hit[0]; hit[1](now, dt); const cap = k.s.close ? Math.max(1, Math.min(dpr, 1.3)) : dpr; k.size(innerWidth, canvas.clientHeight || innerHeight, cap, most); k.draw(now/1000); tune(ms); }
-    pageThread(now, dt);
+    if (hit) { scene = hit[0]; hit[1](now, dt); if (on) { const cap = k.s.close ? Math.max(1, Math.min(dpr, 1.3)) : dpr; k.size(innerWidth, canvas.clientHeight || innerHeight, cap, most); k.draw(now/1000); tune(ms); } }
+    if (on) pageThread(now, dt);
   }
   pieces(); navTheme(scene); requestAnimationFrame(frameLoop);
 }
@@ -357,7 +372,8 @@ let settle; rail.addEventListener('scroll', () => { clearTimeout(settle); settle
 new IntersectionObserver(e => inView = e[0].isIntersecting, { threshold: .4 }).observe(rail);
 rail.addEventListener('focusin', () => held = true); rail.addEventListener('focusout', () => held = false);
 mark(); setAuto(auto);
-// fetch the whole row just before it comes into view, so auto-play never lands on a blank card
-new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { cards.forEach(c => c.querySelector('img').loading = 'eager'); o.disconnect(); } }, { rootMargin: '120% 0px' }).observe(rail);
+// fetch the whole row one at a time before it comes into view, so auto-play never lands on a blank card
+let fetched = false; async function fetchRail() { if (fetched) return; fetched = true; for (const c of cards) { const i = c.querySelector('img'); i.loading = 'eager'; try { await i.decode(); } catch (e) {} } }
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { fetchRail(); o.disconnect(); } }, { rootMargin: '120% 0px' }).observe(rail);
 setInterval(() => { if (!auto || !inView || held || document.hidden) return; clock += 50; db[cur].style.setProperty('--t', Math.min(1, clock/4200)); if (clock >= 4200) { const n = cur; go(cur + 1); db[n].style.setProperty('--t', 0); db[cur].style.setProperty('--t', 0); } }, 50);
 })();

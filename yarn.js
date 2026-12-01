@@ -203,7 +203,7 @@ class Yarn {
   constructor(canvas, o = {}) {
     const gl = this.gl = canvas.getContext('webgl2', { alpha: true, antialias: o.antialias !== false, powerPreference: 'high-performance', premultipliedAlpha: true });
     if (!gl) throw new Error('no webgl2');
-    this.canvas = canvas; this.page = !!o.page; this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    this.canvas = canvas; this.page = !!o.page; this.aniso = gl.getExtension('EXT_texture_filter_anisotropic'); this.par = gl.getExtension('KHR_parallel_shader_compile'); this.ok = false;
     this.cols = o.cols || 20; this.rows = o.rows || 38;
     if (!this.page) {
       this.pB = this.program(BLANKET_VS, WOOL_FS); this.pBf = this.program(BLANKET_VS, FUZZ_FS); this.pBz = this.program(BLANKET_DEPTH, NONE_FS); this.pF = this.program(FLOOR_VS, FLOOR_FS);
@@ -216,7 +216,7 @@ class Yarn {
     this.maxPts = 1024; this.ptsTex = this.tex2(gl.RGBA32F, this.maxPts, gl.RGBA, gl.FLOAT, null);
     if (!this.page) { this.palA = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null); this.palB = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null); }
     this.size0 = o.shadow || 1536; [this.st, this.fb] = this.shadowMap(this.size0); this.soft = o.soft || (this.page ? 512 : 256); [this.ft, this.ffb] = this.shadowMap(this.soft);
-    this.makeTile(); this.ready();
+    this.makeTile();
     this.s = { eye:[0,0,6], target:[0,0,0], fov:34, rot:[0,0,0], pos:[0,0,0], scale:[1,1], shift:[0,0], wave:.2, roll:0, gust:0, lift:0, prog:1, mix:1, sun:[.45,.75,.65], sunCol:[1.6,1.45,1.25], sky:[.3,.33,.4], ground:[.17,.14,.12], exp:.8, rim:.5, fat:.315, deep:0, shadow:1, floor:0, floorZ:-.3, reach:3.1, bump:0, nap:1, fuzz:2, hair:.3, grow:.05, close:false, rowsIn:null, thread:null, ball:null, blanket:true };
   }
   buf(d) { const gl = this.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; }
@@ -225,11 +225,13 @@ class Yarn {
     for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(p, sh); q.sh.push(sh); }
     gl.linkProgram(p); (this.todo = this.todo || []).push(q); return q;
   }
+  /* true once every shader can be used. It never waits for the driver: ask again on the next frame */
   ready() {
-    const gl = this.gl;
+    if (this.ok) return true; const gl = this.gl;
+    if (this.par && !this.todo.every(q => gl.getProgramParameter(q.p, this.par.COMPLETION_STATUS_KHR))) return false;
     for (const q of this.todo) { if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) throw new Error(q.sh.map(s => gl.getShaderInfoLog(s)).join(' ') + gl.getProgramInfoLog(q.p));
       const n = gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(q.p, i); q.u[a.name] = gl.getUniformLocation(q.p, a.name); } }
-    this.todo = null;
+    this.todo = null; return this.ok = true;
   }
   tube(seg, ring, plain) {
     const gl = this.gl, v = [], ix = [];
