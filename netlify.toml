@@ -19,3 +19,8 @@
   for = "/assets/photos2/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/assets/next/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
