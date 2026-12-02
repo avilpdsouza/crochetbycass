@@ -105,6 +105,11 @@ button{font:inherit}a{color:inherit}img{display:block;max-width:100%}
 .say{position:absolute;inset:auto 0 0;padding:0 var(--pad) clamp(44px,8vh,90px);color:#fff;max-width:1660px;margin:auto}
 .say h2{font-size:clamp(54px,9.2vw,160px);margin-bottom:18px}.say p{font-weight:600;font-size:clamp(19px,1.9vw,29px);line-height:1.3;max-width:27em;text-wrap:balance}.say p+p{margin-top:8px}
 .say .credit{font-size:14px;margin-top:20px}
+.made{position:relative;background:var(--night);color:#fff;padding:0 var(--pad) clamp(110px,20vh,220px)}.made>*{position:relative;z-index:3}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,28px);max-width:1240px;margin:auto}
+.trio figure{margin:0;aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:#2A231E}.trio img{display:block;width:100%;height:100%;object-fit:cover}
+.made .credit{max-width:1240px;margin:20px auto 0;font-size:14px;color:rgba(255,255,255,.72)}.made .credit a{color:inherit}
+@media(max-width:760px){.trio{grid-template-columns:1fr 1fr}.trio figure:first-child{grid-column:1/-1}.trio figure{border-radius:22px}}
 .js .expand:not(.still) .say>*{opacity:0;transform:translateY(60px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
 .js .expand.full .say>*{opacity:1;transform:none}.js .expand.full .say>:nth-child(2){transition-delay:.1s}.js .expand.full .say>:nth-child(3){transition-delay:.18s}.js .expand.full .say>:nth-child(4){transition-delay:.26s}
 
