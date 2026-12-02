@@ -4,6 +4,13 @@
 [functions]
   directory = "netlify/functions"
 
+# one address for Google: old netlify.app links go to the same page on www
+[[redirects]]
+  from = "https://crochetbycass.netlify.app/*"
+  to = "https://www.crochetbycass.ca/:splat"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/netlify/*"
   to = "/404.html"
