@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://crochetbycass.netlify.app/sitemap.xml
+Sitemap: https://www.crochetbycass.ca/sitemap.xml
