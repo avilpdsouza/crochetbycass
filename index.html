@@ -21,8 +21,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/baskervville.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/quicksand.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=10">
-<script src="start.js?v=10"></script>
+<link rel="stylesheet" href="styles.css?v=11">
+<script src="start.js?v=11"></script>
 </head>
 <body>
 <a class="skip" href="#blankets">Skip to blankets</a>
@@ -98,10 +98,10 @@
     <div class="tabs" role="group" aria-label="Choose"><button type="button" data-tab="style" aria-pressed="false">Style</button><button type="button" data-tab="c1" aria-pressed="true">Colour</button><button type="button" data-tab="c2" aria-pressed="false">Stripes</button><button type="button" data-tab="size" aria-pressed="false">Size</button></div>
     <fieldset class="seg" data-for="style"><legend>Style</legend><div id="styles"></div></fieldset>
     <div class="which" role="group" aria-label="Which yarn"><button type="button" data-w="c1" aria-pressed="true">Colour <b id="o1"></b></button><button type="button" data-w="c2" aria-pressed="false">Stripes <b id="o2"></b></button></div>
-    <fieldset class="sw" id="f1" data-for="c1"><legend>Colour</legend><div class="fam" role="group" aria-label="Colour families"></div><div class="wall" id="c1"></div></fieldset>
-    <fieldset class="sw" id="f2" data-for="c2"><legend>Stripes</legend><div class="fam" role="group" aria-label="Colour families"></div><div class="wall" id="c2"></div></fieldset>
+    <fieldset class="sw" id="f1" data-for="c1"><legend>Colour</legend><div class="famrow"><button type="button" class="all" hidden></button><div class="fam" role="group" aria-label="Colour families"></div></div><div class="wall" id="c1"></div></fieldset>
+    <fieldset class="sw" id="f2" data-for="c2"><legend>Stripes</legend><div class="famrow"><button type="button" class="all" hidden></button><div class="fam" role="group" aria-label="Colour families"></div></div><div class="wall" id="c2"></div></fieldset>
     <fieldset class="size" data-for="size"><legend>Size</legend><div id="sizes"></div></fieldset>
-    <div class="sum"><p><strong id="price">$140</strong><span id="line"></span><span id="lim"></span></p><a class="pill" id="order" href="https://ig.me/m/crochet_bycass" target="_blank" rel="noopener">Message Cass</a></div>
+    <div class="sum"><p><strong><span id="price">$140</span><span class="mini" id="mini" aria-hidden="true"></span></strong><span id="line"></span><span id="lim"></span></p><a class="pill" id="order" href="https://ig.me/m/crochet_bycass" target="_blank" rel="noopener">Message Cass</a></div>
     <p class="fine">Red dot: while it lasts. Screen colours are a guide.</p>
     <p class="toast" id="toast" role="status"></p>
   </form>
@@ -150,8 +150,8 @@
 
 <dialog id="one" aria-labelledby="on"><button class="x" type="button" aria-label="Close"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16"/></svg></button><div class="ph"><img alt=""></div><div class="tx"><h2 id="on"></h2><p class="say1"></p><div class="bl" aria-hidden="true"></div><ul class="pr"></ul><p class="care">Wash cold and gentle, on its own. Lay flat, or tumble dry low.</p><div class="cta"><button class="pill" id="omake" type="button">Make this one</button><a class="text" href="https://ig.me/m/crochet_bycass" target="_blank" rel="noopener">Message Cass</a></div></div></dialog>
 
-<script src="yarn.js?v=10"></script>
-<script src="colours.js?v=10"></script>
-<script src="main.js?v=10"></script>
+<script src="yarn.js?v=11"></script>
+<script src="colours.js?v=11"></script>
+<script src="main.js?v=11"></script>
 </body>
 </html>

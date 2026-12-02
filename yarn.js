@@ -245,7 +245,7 @@ class Yarn {
     if (!this.page) { this.palA = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null, 4); this.palB = this.tex2(gl.RGBA8, this.rows, gl.RGBA, gl.UNSIGNED_BYTE, null, 4); }
     this.size0 = o.shadow || 1536; [this.st, this.fb] = this.shadowMap(this.size0); this.soft = o.soft || (this.page ? 512 : 256); [this.ft, this.ffb] = this.shadowMap(this.soft);
     this.makeTile();
-    this.s = { eye:[0,0,6], target:[0,0,0], fov:34, rot:[0,0,0], pos:[0,0,0], scale:[1,1], shift:[0,0], wave:.2, roll:0, gust:0, lift:0, prog:1, mix:1, sun:[.45,.75,.65], sunCol:[1.6,1.45,1.25], sky:[.3,.33,.4], ground:[.17,.14,.12], exp:.8, rim:.5, fat:.315, deep:0, shadow:1, floor:0, floorZ:-.3, reach:3.1, bump:0, nap:1, fuzz:2, hair:.3, grow:.05, close:false, rowsIn:null, thread:null, threads:[], ball:null, blanket:true, dent:[0,0,0,1], bend:[0,0,9,9], knit:-1, gobo:[0,0,0,1], pane:0, paneC:[.5,.37,.27], tapes:null };
+    this.s = { eye:[0,0,6], target:[0,0,0], fov:34, rot:[0,0,0], pos:[0,0,0], scale:[1,1], shift:[0,0], wave:.2, roll:0, gust:0, lift:0, prog:1, mix:1, sun:[.45,.75,.65], sunCol:[1.6,1.45,1.25], sky:[.3,.33,.4], ground:[.17,.14,.12], exp:.8, rim:.5, fat:.315, deep:0, shadow:1, floor:0, floorZ:-.3, reach:3.1, bump:0, nap:1, fuzz:2, hair:.3, grow:.05, close:false, rowsIn:null, thread:null, threads:[], ball:null, blanket:true, dent:[0,0,0,1], bend:[0,0,9,9], knit:-1, gobo:[0,0,0,1], wall:null, pane:0, paneC:[.5,.37,.27], tapes:null };
   }
   buf(d) { const gl = this.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; }
   program(v, f) {
@@ -382,7 +382,7 @@ class Yarn {
     if (s.tapes && this.tp && this.tp.on) { p = this.tp.q; gl.useProgram(p.p); this.set(p, { uVP: vp, uSun: sun, uSunCol: s.sunCol, uSky: s.sky, uExp: s.exp }); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.tp.t); gl.uniform1i(p.u.uTex, 7); gl.bindVertexArray(this.tp.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.tp.b); gl.bufferData(gl.ARRAY_BUFFER, s.tapes.d, gl.DYNAMIC_DRAW); for (const [a, c] of s.tapes.r) gl.drawArrays(gl.TRIANGLE_STRIP, a, c); }
     this.fuzz(vp, lvp, light, model, rows, n);
     if (!this.page && (s.floor > .01 || s.pane > .01)) {
-      p = this.pF; gl.useProgram(p.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); this.set(p, { uModel: model, uVP: vp, uLVP: lvp, uZ: s.floorZ, uK: s.floor, uBlur: s.blur || .022, uGobo: s.gobo, uGobo2: R, uPane: s.pane, uPaneC: s.paneC }); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.ft); gl.uniform1i(p.u.uShadow, 7);
+      p = this.pF; gl.useProgram(p.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); this.set(p, { uModel: model, uVP: vp, uLVP: lvp, uZ: s.floorZ, uK: s.floor, uBlur: s.blur || .022, uGobo: s.wall || s.gobo, uGobo2: R, uPane: s.pane, uPaneC: s.paneC }); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.ft); gl.uniform1i(p.u.uShadow, 7);
       gl.bindVertexArray(this.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND);
     }
     if (this.page && s.thread && s.pageShadow > .01) {

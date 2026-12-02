@@ -16,9 +16,9 @@ const main = () => { const [w, z] = [words(), SIZES[pick.size]]; return { name: 
 
 /* ---------- sheets that open over the page, and close with the back button ---------- */
 let pressed = null; addEventListener('click', e => { pressed = e.target.closest && e.target.closest('button,a,label') || pressed; }, true);
-const openSheet = (d, name) => { if (d.open) return; d.from = document.activeElement === document.body ? pressed : document.activeElement; d.showModal(); d.scrollTop = 0; root.style.overflow = 'hidden'; try { history.pushState({ ...(history.state || {}), sheet: name }, ''); } catch (e) {} if (!RM) d.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.22,.8,.2,1)' }); };
+const openSheet = (d, name) => { if (d.open) return; X.hold(); d.from = document.activeElement === document.body ? pressed : document.activeElement; d.showModal(); d.scrollTop = 0; root.style.overflow = 'hidden'; try { history.pushState({ ...(history.state || {}), sheet: name }, ''); } catch (e) {} if (!RM) d.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.22,.8,.2,1)' }); };
 try { if (history.state && history.state.sheet) history.replaceState({ ...history.state, sheet: undefined }, ''); } catch (e) {}
-const sheets = {}; const addSheet = (name, html) => { const d = sheets[name] = el('<dialog class="more" id="' + name + '" aria-labelledby="' + name + '-h">' + CLOSE + html + '</dialog>', document.body); d.querySelector('.x').addEventListener('click', () => closeSheet(d)); d.addEventListener('cancel', e => { e.preventDefault(); closeSheet(d); }); d.addEventListener('close', () => { if (!$('#one').open && !$$('dialog.more').some(q => q.open)) root.style.overflow = ''; wake(); setTimeout(() => { const f = d.from; d.from = null; if (f && f.isConnected && f !== document.body && !d.open) f.focus({ preventScroll: true }); }, 40); }); return d; };
+const sheets = {}; const addSheet = (name, html) => { const d = sheets[name] = el('<dialog class="more" id="' + name + '" aria-labelledby="' + name + '-h">' + CLOSE + html + '</dialog>', document.body); d.querySelector('.x').addEventListener('click', () => closeSheet(d)); d.addEventListener('cancel', e => { e.preventDefault(); closeSheet(d); }); d.addEventListener('close', () => { if (!$('#one').open && !$$('dialog.more').some(q => q.open)) root.style.overflow = ''; X.free(); wake(); setTimeout(() => { const f = d.from; d.from = null; if (f && f.isConnected && f !== document.body && !d.open) f.focus({ preventScroll: true }); }, 40); }); return d; };
 const closeSheet = d => { if (history.state && history.state.sheet) history.back(); else if (d.open) d.close(); };
 addEventListener('popstate', () => { const want = history.state && history.state.sheet; for (const n in sheets) if (n !== want && sheets[n].open) sheets[n].close(); });
 
@@ -48,7 +48,7 @@ function makeAsk() {
     '<p class="err" role="alert" hidden></p><div class="cta"><button class="pill" type="submit">Send to Cass</button><a class="text" href="https://ig.me/m/crochet_bycass" target="_blank" rel="noopener">Or message on Instagram</a></div><p class="fine">Cass e-mails you back, and nothing is paid here. Blankets are paid in full before they\'re made. All sales are final, and sizes are approximate.</p></form>' +
     '<div class="sent" tabindex="-1" hidden><svg viewBox="0 0 220 120" width="220" height="120" fill="none" stroke="#A41017" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M110 62C70 8 18 16 24 48C29 76 78 72 110 62C142 72 191 76 196 48C202 16 150 8 110 62C98 82 84 96 62 110M110 62C122 82 136 96 158 110"/></svg><h2>Sent.</h2><p>Cass has it, and e-mails you back.</p><div class="cta"><button class="pill" type="button">Done</button></div></div>');
   const f = ask.querySelector('form'), err = f.querySelector('.err'), k = () => { const w = f.what.value; for (const e of f.querySelectorAll('[data-k]')) e.hidden = e.dataset.k !== w; };
-  tags.push(f.querySelector('.woven')); f.addEventListener('change', k); f.querySelector('.ch').addEventListener('click', () => { closeSheet(ask); setTimeout(() => X.design.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }), 60); });
+  tags.push(f.querySelector('.woven')); f.addEventListener('change', k); f.querySelector('.ch').addEventListener('click', () => { closeSheet(ask); setTimeout(() => X.design.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }), 180); });
   ask.querySelector('.sent button').addEventListener('click', () => closeSheet(ask)); f.needed.min = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
   const say = (m, t) => { err.textContent = m; err.hidden = !m; if (t) t.focus(); }, bad = (n, m) => { f[n].setAttribute('aria-invalid', 'true'); say(m, f[n]); return true; };
   f.addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); say(''); });
@@ -80,7 +80,7 @@ async function drawPicture() {
   const W = 1080, H = 1350, c = el('<canvas width="1080" height="1350"></canvas>'), x = c.getContext('2d'), m = main(), t = C[pick.c1], z = SIZES[pick.size], g = x.createRadialGradient(W/2, 560, 80, W/2, 600, 900), mix = k => 'rgb(' + [239, 232, 222].map((v, i) => Math.round(lerp(v, t[i], k))) + ')';
   g.addColorStop(0, mix(.07)); g.addColorStop(1, mix(.26)); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.drawImage(picLogo, W/2 - 197, 44, 394, 394*447/1189);
-  const s = X.snap(rowsFor(), { eye: [0, .02, 6.55], rot: [-.46, -.42, .2], wave: .2, scale: z.slice(2), sun: [-.5, .7, .55], gobo: [.8, -.1, .12, 1.75] }, 1000, 1000), w = 950; shadowed(x, s, W/2 - 8, 590, w, w*s.height/s.width, 0, .8);
+  const s = X.snap(rowsFor(), { eye: [0, .02, 6.55], rot: [-.46, -.42, .2], wave: .2, scale: z.slice(2) }, 1000, 1000), w = 950; shadowed(x, s, W/2 - 8, 590, w, w*s.height/s.width, 0, .8);
   x.textAlign = 'center'; x.fillStyle = '#272724'; let n = 74; do { x.font = '500 ' + n + 'px Baskervville,Georgia,serif'; n -= 2; } while (x.measureText(m.name).width > W - 130 && n > 30); x.fillText(m.name, W/2, 1164); x.font = '600 38px Quicksand,sans-serif'; x.fillText(m.size + ', ' + m.price, W/2, 1224);
   x.fillStyle = '#A41017'; x.font = '600 33px Quicksand,sans-serif'; x.fillText(SHORT, W/2, 1296); return c;
 }
@@ -118,7 +118,7 @@ function frame() { const s = room.querySelector('.stage').getBoundingClientRect(
 const soon = () => { if (!due) due = requestAnimationFrame(() => { due = 0; drape(); }); };
 const PAD = .07;
 function drape() {
-  if (!room || !X.k) return; const [, o] = POSE[B.pose], z = SIZES[pick.size], bl = room.querySelector('.bl'), s = X.snap(rowsFor(), { ...o, rot: [B.lean, B.yaw, 0], eye: [0, 0, 7.4], fov: 32, scale: [z[2]/1.02, 1], exp: .8*light.k, sunCol: [1.6, 1.46, 1.28].map((v, i) => v*light.tint[i]), sky: [.31, .33, .39].map((v, i) => v*light.tint[i]) }, 1100, 1100), p = Math.round(s.width*PAD);
+  if (!room || !X.k) return; const [, o] = POSE[B.pose], z = SIZES[pick.size], bl = room.querySelector('.bl'), s = X.snap(rowsFor(), { ...o, rot: [B.lean, B.yaw, 0], eye: [0, 0, 7.4], fov: 32, scale: [z[2]/1.02, 1], exp: .8*light.k, sunCol: X.TRUE.sunCol.map((v, i) => v*light.tint[i]), sky: X.TRUE.sky.map((v, i) => v*light.tint[i]) }, 1100, 1100), p = Math.round(s.width*PAD);
   bl.width = s.width + p*2; bl.height = s.height + p*2; const x = bl.getContext('2d'); x.shadowColor = 'rgba(16,9,4,.5)'; x.shadowBlur = p*.62; x.shadowOffsetX = p*.2; x.shadowOffsetY = p*.36; x.drawImage(s, p, p);
   for (const b of room.querySelectorAll('[data-p]')) b.setAttribute('aria-pressed', b.dataset.p === B.pose); place();
 }
@@ -151,6 +151,15 @@ const TEAMS = [['Toronto hockey', 'Navy', 'Navy'], ['Detroit hockey', 'Rich Burg
   const show = () => { const on = pick.style === 'Team stripes'; fs.hidden = tb.hidden = !on; panel.classList.toggle('teamed', on); if (!on && panel.dataset.tab === 'team') X.tab('style'); const i = TEAMS.findIndex(t => t[1] === pick.c1 && t[2] === pick.c2); for (const r of fs.querySelectorAll('input')) r.checked = +r.value === i; };
   panel.addEventListener('design', show); show();
 }
+
+/* ---------- every colour at once, big enough to judge ---------- */
+let hues = null;
+function makeHues() {
+  hues = addSheet('hues', '<div class="in"><h2 id="hues-h" tabindex="-1" autofocus></h2>' + window.YARN.families.map((f, i) => '<section><h3>' + f + '</h3><div class="grid">' + X.KIN.map((y, n) => y.f !== i ? '' : '<button type="button" class="tl' + (y.l ? ' lim' : '') + '" data-n="' + n + '" aria-pressed="false"><i class="tile" style="' + X.ballAt2(n) + ';--c:rgb(' + C[y.n] + ')"></i>' + y.n + '</button>').join('') + '</div></section>').join('') + '<p class="fine">Red dot: while it lasts. Screen colours are a guide.</p></div>');
+  hues.addEventListener('click', e => { const b = e.target.closest('.tl'); if (!b) return; const n = names[+b.dataset.n], id = hues.dataset.id; wake(); id === 'c2' ? choose('', null, n) : choose('', n, null); closeSheet(hues); });
+}
+function openHues(id) { if (!hues) makeHues(); hues.dataset.id = id; hues.querySelector('h2').textContent = id === 'c2' ? 'Pick your stripes.' : 'Pick your colour.'; const off = new Set(live.off); for (const b of hues.querySelectorAll('.tl')) { const n = names[+b.dataset.n]; b.hidden = off.has(X.slug(n)); b.setAttribute('aria-pressed', n === pick[id]); } for (const q of hues.querySelectorAll('section')) q.hidden = ![...q.querySelectorAll('.tl')].some(b => !b.hidden); openSheet(hues, 'hues'); const b = hues.querySelector('[aria-pressed=true]'); if (b) { const r = b.getBoundingClientRect(); hues.scrollTop += r.top + r.height/2 - innerHeight/2; } }
+for (const b of $$('.famrow .all')) { b.hidden = false; b.addEventListener('click', () => openHues(b.closest('fieldset').dataset.for)); }
 
 /* ---------- happy homes: photos on a washing line, the red thread runs through the pegs ---------- */
 function homes() {
