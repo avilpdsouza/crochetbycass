@@ -94,8 +94,10 @@ float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 /* the colour at one point of the yarn. u counts stitches along it, in the order they're made. Plain colours stop at the first line */
+float gCol;
 vec3 pal(sampler2D s, float r, float u, float a){
   int x = int(clamp(r, 0., uGrid.y - 1.)); vec4 c = texelFetch(s, ivec2(x, 0), 0); float t = floor(255.5 - c.a*255.); if(t < .5) return c.rgb;
+  if(t > 5.5 && t < 6.5) return mod(floor(gCol/4.), 2.) < .5 ? c.rgb : texelFetch(s, ivec2(x, 1), 0).rgb;
   vec4 b = texelFetch(s, ivec2(x, 1), 0); float n = floor(255.5 - b.a*255.), w = vn(vec2(u*9., a*1.1 + 3.));
   if(t < 1.5) return mix(c.rgb, b.rgb, smoothstep(.15, .95, w*.6 + vn(vec2(u*31., a*2.3))*.5));
   if(t > 3.5 && t < 4.5) return mix(c.rgb, b.rgb, smoothstep(.34, .78, vn(vec2(u*13., a*2.9))*.55 + vn(vec2(u*47., a*3.7))*.45));
@@ -104,7 +106,7 @@ vec3 pal(sampler2D s, float r, float u, float a){
   return mix(texelFetch(s, ivec2(x, int(j)), 0).rgb, texelFetch(s, ivec2(x, int(k)), 0).rgb, f);
 }
 void main(){
-  vec3 W; vUV = vec2((aInst.x + aTA.x)*2. + aInst.y*.37, aTA.y/6.2831853 + aInst.z);
+  gCol = aInst.x; vec3 W; vUV = vec2((aInst.x + aTA.x)*2. + aInst.y*.37, aTA.y/6.2831853 + aInst.z);
   float b = uBump > 0. ? uBump*(textureLod(uTile, vUV, 1.).b - .5) : 0.;
   vec4 f; stitch(aTA, aInst, b, vP, vN, vT, W, f);
   float face = dot(W, uEye - vP) < 0. ? -1. : 1.;

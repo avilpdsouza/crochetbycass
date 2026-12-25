@@ -33,6 +33,8 @@ const pattern = (n, kind, main, acc, base = C.Vintage) => Array.from({ length: n
   if (kind === 'Team stripes') { const b = (i + 2) % 19; return b < 8 ? main : b === 10 || b === 11 || b === 15 || b === 16 ? acc : base; }
   return main;
 });
+/* checkers: blocks four stitches wide, about as tall, the two colours swapping every block of rows */
+const checks = (n, a, b) => { const nb = Math.max(1, Math.round(n/5)); return Array.from({ length: n }, (_, i) => { const o = Math.floor(i*nb/n) % 2 ? [b, a] : [a, b], c = o[0].slice(); c.m = o; c.t = 6; return c; }); };
 
 /* ---------- 3D ---------- */
 const canvas = $('#knit'), phone = Math.min(innerWidth, innerHeight) < 600, M = window.YarnMath;
@@ -44,10 +46,9 @@ if (k) canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); of
 
 const SHOW = [
   ['Cabin Sock', pattern(R, 'Cabin Sock', P.Grey, P.Red, P.Cream), [228,224,220]],
-  ['Cream', flat(P.Cream), [233,224,211]],
-  ['Sage', flat(P.Sage), [214,221,209]],
-  ['Truffle', flat(P.Truffle), [229,217,208]],
-  ['Team stripes', pattern(R, 'Team stripes', P.Teal, BLACK, P.Cream), [206,222,222]]
+  ['Vintage White', flat(P.Cream), [233,224,211]],
+  ['Misty Green', flat(P.Sage), [214,221,209]],
+  ['Checkers', checks(R, BLACK, P.Cream), [226,223,218]]
 ];
 const NIGHT = [20,16,13];
 /* light through a window, by the visitor's own clock: hour, sun, its colour, sky, ground, page, window, where it falls, lamp glow */
@@ -315,9 +316,9 @@ function pen(x, v) {
 function route() {
   const W = root.clientWidth, vh = bg.clientHeight, small = W < 760, box = e => { const el = $(e), w = el.offsetWidth, h = el.offsetHeight; let l = 0, t = 0; for (let n = el; n; n = n.offsetParent) { l += n.offsetLeft; t += n.offsetTop; } return { l, t, w, h, r: l + w, b: t + h, cx: l + w/2, cy: t + h/2 }; };
   lane.rb = laneR(); lane.r = lane.rb*.15;
-  const G = box('.gallery'), gt = box('.gallery .top'), gh = box('.gallery h2'), gc = box('.ctrl'), rl = box('.rail'), wd = box('.words'), bb = box('.big'), ex = box('.expand'), de = box('.design'), fr = box('.friends'), ft = box('.friends .top'), fh = box('.friends h2'), be = box('.bento'), ig = box('.insta'), it = box('.insta .top'), ih = box('.insta h2'), il = box('.insta .top .text'), st = box('.strip'), la = box('.last'), ba = box('.last .badge');
+  const G = box('.gallery'), gt = box('.gallery .top'), gh = box('.gallery h2'), gc = box('.ctrl'), rl = box('.rail'), wd = box('.words'), bb = box('.big'), ex = box('.expand'), de = box('.design'), ig = box('.insta'), it = box('.insta .top'), ih = box('.insta h2'), il = box('.insta .top .text'), st = box('.strip'), la = box('.last'), ba = box('.last .badge');
   const textEnd = q => { const r = document.createRange(); r.selectNodeContents($(q)); let m = 0; for (const b of r.getClientRects()) m = Math.max(m, b.right); return m; };
-  const hl = $('.homes') && box('.homes .line'), hs = hl && box('.homes'); const X = f => f*W, edge = small ? X(.03) : X(.042), x0 = X(laneX(W, vh)), between = (a, b, f) => b.l - a.r > 34 && b.t < a.b ? (a.r + b.l)/2 : X(f), gap = be.b + (it.t - be.b)*(W < 1100 ? .34 : .46), cw = small ? 22 : W < 1100 ? 28 : 42;
+  const hl = $('.homes') && box('.homes .line'), hs = hl && box('.homes'), nx = hs || ig, nt = box(hl ? '.homes .top' : '.insta .top'), nh = box(hl ? '.homes h2' : '.insta h2'); const X = f => f*W, edge = small ? X(.03) : X(.042), x0 = X(laneX(W, vh)), between = (a, b, f) => b.l - a.r > 34 && b.t < a.b ? (a.r + b.l)/2 : X(f), cw = small ? 22 : W < 1100 ? 28 : 42;
   // hangs down the end of the film, over the edge, past the heading and behind the blankets
   const d = pen(x0, G.t - vh*1.35).to(x0, G.t + 10, 0, 1, .33).to(x0 - X(.012), G.t + (gt.t - G.t)*.34, -.25, 1);
   if (small) { const clear = gh.w ? Math.min(W - lane.r - 3, Math.max(X(.86), textEnd('.gallery h2') + lane.r*2.4)) : X(.86); d.to(clear, gh.cy, 0, 1).to(X(.8), rl.t + 60, -.5, 1); } else d.to(X(.73), G.t + (gt.t - G.t)*.6, -1, .1).curl(cw, -1).to(between(gh, gc, .64), gt.cy, -.12, 1);
@@ -331,10 +332,10 @@ function route() {
   // round behind the photo of Cass
   d.to(X(.14), ex.t + vh*.34, .9, 1).to(X(.5), ex.t + vh*.62, 1, .1).to(X(.9), ex.t + vh*.86, .2, 1).to(X(.5), ex.t + vh*1.3, -1, .2).to(X(.08), ex.t + vh*1.62, -.1, 1).to(X(.05), ex.b - vh*.3, 0, 1).to(edge, de.t + 30, 0, 1);
   // beside the blanket you design
-  if (small) { const pt = sheetUp() && box('.panel').t > de.t + 60 ? box('.panel').t : de.t + de.h*.5; d.to(lane.r + 4, de.t + (pt - de.t)*.5, 0, 1).to(lane.r + 4, pt + 30, 0, 1).to(X(.5), pt + (de.b - pt)*.55, 1, .15).to(X(.965), fr.t + 30, 0, 1); } else d.to(edge + 8, de.t + de.h*.4, .05, 1).to(edge - 4, de.b - 60, -.05, 1).to(edge, fr.t + 30, .1, 1);
-  // friends: over the heading, down the far side, back beneath
-  if (small) d.to(X(.6), ft.t - (ft.t - fr.t)*.4, -1, .2).to(lane.r + 2, ft.t, 0, 1).to(lane.r + 2, be.b - 20, 0, 1), (hl ? d.to(lane.r + 2, hl.t - 46, 0, 1).to(X(.5), hl.t + 30, 1, .02, .5, .42).to(W - lane.r - 3, hl.t + 80, .1, 1, .36, .3).to(W - lane.r - 3, hs.b - 10, 0, 1) : d.to(X(.4), ig.t + (it.t - ig.t)*.34, 1, .1)), d.to(W - lane.r - 3, it.t - 8, 0, 1).to(X(.94), st.t - 10, -.4, 1);
-  else d.to(X(.07), ft.t - (ft.t - fr.t)*.46, 1, .12).to(Math.max(X(.46), Math.min(fh.r + 16, X(.62))), ft.t - (ft.t - fr.t)*.5, 1, 0).curl(cw + 4, 1, 1.35).to(X(.965), ft.cy, .05, 1).to(X(.972), be.cy, 0, 1); if (small) ; else if (hl) d.to(X(.972), hl.t - 60, 0, 1).to(X(.78), hl.t + 22, -1, .06, .5, .3).to(X(.5), hl.t + 34, -1, 0).to(X(.2), hl.t + 22, -1, -.06).to(X(.04), hl.t + 120, 0, 1, .4, .4).to(X(.04), hs.b - 30, 0, 1).to(X(.3), hs.b + (it.t - hs.b)*.4, 1, .1).curl(cw, -1, 1.35).to(between(ih, il, .7), it.cy, .2, 1); else d.to(X(.93), gap - (it.t - be.b)*.1, -1, .3).to(X(.76), gap, -1, 0).curl(cw, -1, 1.35).to(between(ih, il, .7), it.cy, -.12, 1);
+  if (small) { const pt = sheetUp() && box('.panel').t > de.t + 60 ? box('.panel').t : de.t + de.h*.5; d.to(lane.r + 4, de.t + (pt - de.t)*.5, 0, 1).to(lane.r + 4, pt + 30, 0, 1).to(X(.5), pt + (de.b - pt)*.55, 1, .15).to(X(.965), nx.t + (nt.t - nx.t)*.25, 0, 1); } else d.to(edge + 8, de.t + de.h*.4, .05, 1).to(edge - 4, de.b - 60, -.05, 1).to(edge, nx.t + (nt.t - nx.t)*.2, .1, 1);
+  // the next part down: over its heading, then on to the pictures
+  if (small) { if (hl) d.to(X(.6), nt.t - (nt.t - nx.t)*.4, -1, .2).to(lane.r + 2, nt.t, 0, 1).to(lane.r + 2, hl.t - 46, 0, 1).to(X(.5), hl.t + 30, 1, .02, .5, .42).to(W - lane.r - 3, hl.t + 80, .1, 1, .36, .3).to(W - lane.r - 3, hs.b - 10, 0, 1); d.to(W - lane.r - 3, it.t - 8, 0, 1).to(X(.94), st.t - 10, -.4, 1); }
+  else { d.to(X(.07), nt.t - (nt.t - nx.t)*.46, 1, .12).to(Math.max(X(.46), Math.min(nh.r + 16, X(.62))), nt.t - (nt.t - nx.t)*.5, 1, 0).curl(cw + 4, 1, 1.35); if (hl) d.to(X(.965), nt.cy, .05, 1).to(X(.972), hl.t - 60, 0, 1).to(X(.78), hl.t + 22, -1, .06, .5, .3).to(X(.5), hl.t + 34, -1, 0).to(X(.2), hl.t + 22, -1, -.06).to(X(.04), hl.t + 120, 0, 1, .4, .4).to(X(.04), hs.b - 30, 0, 1).to(X(.3), hs.b + (it.t - hs.b)*.4, 1, .1).curl(cw, -1, 1.35).to(between(ih, il, .7), it.cy, .2, 1); else d.to(between(ih, il, .7), it.cy, .05, 1); }
   // behind the pictures, and round her logo
   const rr = ba.w/2 + lane.r*2.1, far = Math.min(W - lane.r - 6, ba.cx + rr + Math.min(X(small ? .13 : .16), 250)); d.to(X(small ? .4 : .5), st.cy, -.5, 1).to(X(small ? .42 : .52), st.b + (la.t - st.b)*.55, 1, .5).to(far, la.t + (ba.t - la.t)*.42, -.05, 1, .5, .4).to(ba.cx + rr, ba.cy - rr*.02, 0, 1, .5, .42).ring(ba.cx, ba.cy, rr, rr, 0, 1).ring(ba.cx, ba.cy, rr, rr + lane.r*.5, 0, .055);
   // even spacing

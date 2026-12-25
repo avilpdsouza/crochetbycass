@@ -34,13 +34,11 @@ function soldOut() { const off = new Set(live.off); for (const l of $$('.wall la
 async function fetchLive() { if (location.protocol === 'file:') return; try { const r = await fetch('/api/site'); if (!r.ok) return; const d = await r.json(), s = v => typeof v === 'string' ? v : ''; live = { line: s(d.line).slice(0, 48), orders: d.orders === true, homes: (Array.isArray(d.homes) ? d.homes : []).filter(h => /^[0-9a-f]{16}$/.test(h.id)).slice(0, 12), clip: d.clip && /^[0-9a-f]{16}$/.test(d.clip.id) ? d.clip : null, off: Array.isArray(d.off) ? d.off : [] }; paintLive(); } catch (e) {} }
 
 /* ---------- the order form. It goes to Cass by e-mail, and nobody needs Instagram ---------- */
-const FRIENDS = $$('.bento figcaption').map(f => f.textContent);
 let ask = null, about = '';
 function makeAsk() {
   ask = addSheet('ask', '<form class="in" method="post" action="/order.html" novalidate><h2 id="ask-h" tabindex="-1" autofocus>Order from Cass.</h2><p class="woven" hidden></p>' +
-    '<fieldset class="what"><legend>What would you like?</legend><div>' + ['A blanket', 'A friend', 'Something custom'].map((v, i) => '<label><input type="radio" name="what" value="' + v + '"' + (i ? '' : ' checked') + '>' + v + '</label>').join('') + '</div></fieldset>' +
+    '<input type="hidden" name="what" value="A blanket">' +
     '<div class="mine" data-k="A blanket"><canvas width="4" height="4" aria-hidden="true"></canvas><p><b></b><span></span></p><button type="button" class="text ch">Change</button></div>' +
-    '<label class="f" data-k="A friend" hidden>Which one? Cass will say what\'s ready.<select name="friend">' + FRIENDS.concat('Whatever\'s ready').map(f => '<option>' + f + '</option>').join('') + '</select></label>' +
     '<div class="two"><label class="f">Your name<input name="name" autocomplete="name" required maxlength="80"></label><label class="f">Your e-mail<input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="120"></label></div>' +
     '<div class="two"><label class="f">Phone, if you like texts<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30"></label><label class="f">Need it by a date?<input name="needed" type="date"></label></div>' +
     '<label class="f">Anything else?<textarea name="note" rows="3" maxlength="1200"></textarea></label>' +
@@ -166,7 +164,7 @@ function homes() {
   if ($('.homes')) return; const s = el('<section class="sheet homes" id="homes" data-nav="light" aria-labelledby="homes-h"><div class="top"><h2 id="homes-h">Happy homes.</h2></div><div class="line"><div class="hang" tabindex="0" role="group" aria-label="Photos from customers"></div></div></section>'), w = s.querySelector('.hang');
   for (const h of live.homes) { const f = el('<figure><i class="peg"></i><img loading="lazy" decoding="async"><figcaption><p></p><b></b></figcaption></figure>', w), i = f.querySelector('img'), n = v => typeof v === 'string' ? v : ''; i.width = +h.w || 800; i.height = +h.h || 800; i.src = '/api/photo/' + h.id; i.alt = n(h.name) ? 'Blanket at home, ' + n(h.name) : 'Blanket at home'; f.querySelector('p').textContent = n(h.line); f.querySelector('b').textContent = n(h.name); }
   let grab = null; w.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && !e.button) { grab = [e.clientX, w.scrollLeft]; w.setPointerCapture(e.pointerId); w.style.scrollSnapType = 'none'; } }); w.addEventListener('pointermove', e => { if (grab) w.scrollLeft = grab[1] - e.clientX + grab[0]; }); for (const n of ['pointerup', 'pointercancel']) w.addEventListener(n, () => { if (grab) { grab = null; w.style.scrollSnapType = ''; } });
-  $('#friends').after(s);
+  $('#insta').before(s);
 }
 
 /* ---------- Cass's hands at work ---------- */
