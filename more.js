@@ -60,7 +60,7 @@ function makeAsk() {
   });
 }
 function openAsk(what, title) {
-  if (!ask) { makeAsk(); paintLive(); } const f = ask.querySelector('form'), m = main(); f.hidden = false; ask.querySelector('.sent').hidden = true; about = title || ''; for (const r of f.what) r.checked = r.value === (what || 'A blanket'); f.dispatchEvent(new Event('change'));
+  if (!ask) { makeAsk(); paintLive(); } const f = ask.querySelector('form'), m = main(); f.hidden = false; ask.querySelector('.sent').hidden = true; about = title || ''; f.dispatchEvent(new Event('change'));
   f.querySelector('.mine b').textContent = about || m.name; f.querySelector('.mine span').textContent = about ? 'Cass helps you pick the size.' : m.size + ', ' + m.price; const c = f.querySelector('.mine canvas');
   const i = about && X.showing ? X.showing.querySelector('img') : null; c.width = c.height = 240; const x = c.getContext('2d'); try { if (i) { const s = Math.max(240/i.naturalWidth, 240/i.naturalHeight); x.drawImage(i, 120 - i.naturalWidth*s/2, 120 - i.naturalHeight*s/2, i.naturalWidth*s, i.naturalHeight*s); } else if (X.k) { x.fillStyle = '#E5DDD2'; x.fillRect(0, 0, 240, 240); const p = X.snap(rowsFor(), { rot: [-.12, -.34, .03], eye: [0, 0, 6.7], scale: SIZES[pick.size].slice(2) }, 520, 520); x.drawImage(p, 0, 0, 240, 240); } else c.hidden = true; } catch (e) {}
   openSheet(ask, 'ask');
