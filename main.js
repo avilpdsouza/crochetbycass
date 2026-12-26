@@ -26,7 +26,7 @@ matchMedia('(min-width:901px)').addEventListener('change', () => setMenu(false))
 const P = { Cream:[238,223,206], Truffle:[158,134,120], Red:[150,24,30], Sage:[156,164,150], Teal:[16,86,97], Grey:[112,112,116] };
 const C = {}, KIN = window.YARN.list.split(';').map(r => { const [n, k, v] = r.split(':'), m = v.split(',').map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))), c = m[0].slice(); c.m = m; c.t = +k.slice(-1); C[n] = c; return { n, f: +k[0], l: k.includes('L') }; });
 const BLACK = [24,23,23], THREAD = [.305,.0091,.013];
-const pattern = (n, kind, main, acc, base = C.Vintage) => Array.from({ length: n }, (_, i) => {
+const pattern = (n, kind, main, acc, base = C['Vintage White']) => Array.from({ length: n }, (_, i) => {
   const e = Math.min(i, n - 1 - i), k = e/n;
   if (kind === 'Pop of Colour') return e === 5 || e === 6 ? acc : e === 4 ? acc.map((v, j) => Math.round(lerp(v, main[j], .55))) : main;
   if (kind === 'Cabin Sock') return k > .28 ? main : e >= 4 && e <= 5 ? acc : base;
@@ -228,7 +228,7 @@ const SIZES = [['30 x 50 in', 120, .8, .86, 'Baby'], ['40 x 60 in', 140, 1, 1, '
 const radio = (box, name, list, on, make) => { box.innerHTML = list.map((v, i) => make(v, i, `<input type="radio" name="${name}" value="${i}"${i === on ? ' checked' : ''}>`)).join(''); };
 const names = KIN.map(y => y.n), kin = n => KIN[names.indexOf(n)], slug = n => n.toLowerCase().replace(/[ -]/g, '_');
 /* names the site used before Cass's own list */
-const WAS = { cream: 'Vintage', oat: 'Bone', truffle: 'Taupe Grey', blush: 'Chalk Pink', red: 'Rich Burgundy', sage: 'Misty Green', forest: 'Malachite', teal: 'Blue Spruce', charcoal: 'Black' };
+const WAS = { vintage: 'Vintage White', cream: 'Vintage White', oat: 'Bone', truffle: 'Taupe Grey', blush: 'Chalk Pink', red: 'Rich Burgundy', sage: 'Misty Green', forest: 'Malachite', teal: 'Blue Spruce', charcoal: 'Black' };
 radio($('#styles'), 'style', STYLES, 2, (v, i, inp) => `<label>${inp}${v}</label>`);
 const ballAt2 = i => '--x:' + i % 12 + ';--y:' + Math.floor(i/12);
 for (const id of ['c1', 'c2']) radio($('#' + id), id, KIN, names.indexOf(pick[id]), (y, i, inp) => `<label title="${y.n}" data-f="${y.f}"${y.l ? ' class="lim"' : ''} style="${ballAt2(i)};--c:rgb(${C[y.n]})">${inp.replace('>', ` aria-label="${y.n}${y.l ? ', while it lasts' : ''}">`)}<span>${y.n}</span></label>`);
@@ -247,7 +247,7 @@ const lin = c => c.map(v => Math.pow(v/255, 2.2)), panel = $('#panel'), dh = $('
 const words = () => `${pick.style === 'Solid' ? pick.c1 : `${pick.style} in ${pick.c1}${pick.c1 === pick.c2 ? '' : ' and ' + pick.c2}`}, ${SIZES[pick.size][0].replace(/ /g, ' ')}`;
 function refresh(instant) {
   const striped = pick.style !== 'Solid';
-  $('#f2').hidden = !striped; $('[data-tab=c2]').disabled = $('[data-w=c2]').disabled = !striped; if (!striped && panel.dataset.tab === 'c2') tab('c1'); if (!striped && panel.dataset.w === 'c2') which('c1'); $('#o1').textContent = pick.c1; $('#o2').textContent = pick.c2; $('#price').textContent = '$' + SIZES[pick.size][1]; $('#line').textContent = words(); $('#pat').textContent = $('#patf').textContent = striped ? 'Patterns can cost extra.' : ''; $('#mini').innerHTML = [pick.c1, ...(striped ? [pick.c2] : []), ...(/Cabin|Team/.test(pick.style) ? ['Vintage'] : [])].filter((n, i, a) => a.indexOf(n) === i).map(n => '<i style="' + ballAt2(names.indexOf(n)) + ';--c:rgb(' + C[n] + ')"></i>').join(''); { const l = [pick.c1, striped ? pick.c2 : ''].filter((n, i, a) => n && kin(n).l && a.indexOf(n) === i); $('#lim').textContent = l.length ? l.join(' and ') + (l.length > 1 ? ': while they last.' : ': while it lasts.') : ''; }
+  $('#f2').hidden = !striped; $('[data-tab=c2]').disabled = $('[data-w=c2]').disabled = !striped; if (!striped && panel.dataset.tab === 'c2') tab('c1'); if (!striped && panel.dataset.w === 'c2') which('c1'); $('#o1').textContent = pick.c1; $('#o2').textContent = pick.c2; $('#price').textContent = '$' + SIZES[pick.size][1]; $('#line').textContent = words(); $('#pat').textContent = $('#patf').textContent = striped ? 'Patterns can cost extra.' : ''; $('#mini').innerHTML = [pick.c1, ...(striped ? [pick.c2] : []), ...(/Cabin|Team/.test(pick.style) ? ['Vintage White'] : [])].filter((n, i, a) => a.indexOf(n) === i).map(n => '<i style="' + ballAt2(names.indexOf(n)) + ';--c:rgb(' + C[n] + ')"></i>').join(''); { const l = [pick.c1, striped ? pick.c2 : ''].filter((n, i, a) => n && kin(n).l && a.indexOf(n) === i); $('#lim').textContent = l.length ? l.join(' and ') + (l.length > 1 ? ': while they last.' : ': while it lasts.') : ''; }
   panel.dispatchEvent(new Event('design'));
   const rows = pattern(R, pick.style, C[pick.c1], C[pick.c2]);
   if (instant === true || !rowsNow) { rowsNow = rowsOld = rows; kn = 1; return; }

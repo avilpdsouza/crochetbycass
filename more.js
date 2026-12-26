@@ -11,7 +11,7 @@ const CODE = ['solid', 'pop', 'cabin', 'team'];
 const link = () => HOME + '?b=' + [CODE[STYLES.indexOf(pick.style)], X.slug(pick.c1), X.slug(pick.c2), pick.size].join('-') + '#design';
 const rowsFor = () => pattern(X.R, pick.style, C[pick.c1], C[pick.c2]);
 /* what Cass needs on the hook: each yarn and how much of the blanket it is */
-const yarns = () => { const rows = rowsFor(), n = new Map(); for (const r of rows) { const k = r === C.Vintage && pick.c1 !== 'Vintage' && pick.c2 !== 'Vintage' ? 'Vintage' : r === C[pick.c1] ? pick.c1 : r === C.Vintage ? 'Vintage' : pick.c2; n.set(k, (n.get(k) || 0) + 1); } return [...n].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(v/rows.length*100) + '%' + (X.kin(k).l ? ' (limited)' : '')).join(', '); };
+const yarns = () => { const rows = rowsFor(), n = new Map(); for (const r of rows) { const k = r === C['Vintage White'] && pick.c1 !== 'Vintage White' && pick.c2 !== 'Vintage White' ? 'Vintage White' : r === C[pick.c1] ? pick.c1 : r === C['Vintage White'] ? 'Vintage White' : pick.c2; n.set(k, (n.get(k) || 0) + 1); } return [...n].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(v/rows.length*100) + '%' + (X.kin(k).l ? ' (limited)' : '')).join(', '); };
 const main = () => { const [w, z] = [words(), SIZES[pick.size]]; return { name: w.slice(0, w.lastIndexOf(',')), size: z[0], price: '$' + z[1] }; };
 
 /* ---------- sheets that open over the page, and close with the back button ---------- */
